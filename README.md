@@ -53,7 +53,7 @@ Stuck? After three crashes in a zone, the game gives you a hint.
 
 ![Lights out, fish eye, bad tape, credits and a sideways road](docs/anything.jpg)
 
-First comes a 30-second stage that shows you 5% of it. Then comes **Anything**, which never ends. It uses every hazard, colour and track from before, plus 43 events that stack on top of each other the longer you last. It also makes up rules as it goes, with random numbers and names like *Haunted homework*.
+First comes a teaser of about 12 seconds that shows you 5% of it. Then comes **Anything**, which never ends. It uses every hazard, colour and track from before, plus 43 events that stack on top of each other the longer you last. It also makes up rules as it goes, with random numbers and names like *Haunted homework*.
 
 The monster voices are synthesised and the jump-scare faces are drawn by code, so no two are the same. You can turn jump scares off.
 
