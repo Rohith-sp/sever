@@ -9,8 +9,16 @@ import { director } from './chaos.js';
 const U = 22, C = U * 4, LOOP = 32, REC = 8, CITY = 360;
 const $ = i => document.getElementById(i), rnd = Math.random, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, k) => a + (b - a) * k;
 const ease = k => k * k * (3 - 2 * k), LANE = i => -5.8 + i * 2.9;
-const save = (() => { let d = { best: 0, echo: null, mute: false, cutOk: 0, holeOk: 0, light: 0, own: [0], ship: 0, reach: 0, count: {}, done: [], day: '', dayBest: 0, quiet: false, track: 0, scare: null, tut: 0, mode: 0, clear: {}, pre: 0, found: [], fails: {}, still: false, hard: false, sens: 1, gfx: 0 }; try { Object.assign(d, JSON.parse(localStorage.sever2 || '{}')); for (const k of ['sever', 'peekabruh', 'thumbra']) localStorage.removeItem(k); } catch (e) {} return d; })();
-const store = () => { try { localStorage.sever2 = JSON.stringify(save); } catch (e) {} };
+const save = (() => { let d = { best: 0, echo: null, mute: false, cutOk: 0, holeOk: 0, light: 0, own: [0], ship: 0, reach: 0, count: {}, done: [], day: '', dayBest: 0, quiet: false, track: 0, scare: null, tut: 0, mode: 0, clear: {}, pre: 0, found: [], fails: {}, still: false, hard: false, sens: 1, gfx: 0 }; try { Object.assign(d, JSON.parse(localStorage.sever3 || '{}')); for (const k of ['sever2', 'sever', 'peekabruh', 'thumbra']) localStorage.removeItem(k); } catch (e) {} return d; })();
+// Shrinks any screen whose content is taller or wider than the phone, whatever its size, font setting or browser bars.
+const squash = s => {
+  if (s.hidden) return; let z = 1; s.style.zoom = '';
+  const spills = () => { const a = s.getBoundingClientRect(), end = a.bottom - 8; if (s.id === 'tut') return a.bottom > innerHeight - 64; for (const e of s.querySelectorAll('h1,h2,p,b,button,li,strong,input,small')) { const r = e.getBoundingClientRect(); if (r.width && (r.left < a.left + 6 || r.right > a.right - 6 || r.top < a.top + 6 || r.bottom > end || e.tagName !== 'H1' && e.clientWidth && e.scrollWidth > e.clientWidth + 2)) return true; } return false; };
+  while (z > .45 && spills()) s.style.zoom = z -= .05;
+};
+const boxes = [...document.querySelectorAll('section:not(#turn),#tut')], squashAll = () => boxes.forEach(squash);
+{ const seen = new MutationObserver(l => new Set(l.map(m => (m.target.nodeType === 1 ? m.target : m.target.parentElement)?.closest('section,#tut'))).forEach(s => s && squash(s))); boxes.forEach(s => seen.observe(s, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] })); document.fonts?.ready.then(squashAll); addEventListener('resize', squashAll); addEventListener('orientationchange', () => setTimeout(squashAll, 300)); }
+const store = () => { try { localStorage.sever3 = JSON.stringify(save); } catch (e) {} };
 // Haptics. A phone plays one pattern at a time and a new one cancels the last, so small ticks (`soft`) wait for big hits to finish.
 let buzzEnd = 0;
 const buzz = (p, soft) => {
@@ -267,12 +275,14 @@ function draw() {
   seam.visible = !!cc && cc.p < 2 && g.wave > 0; if (cc) { seam.position.z = -(cc.a - g.D); seam.mat.uniforms.uA.value = g.wave; }
   // camera
   const tall = clamp(1.2 - cam.aspect, 0, .8), sh = g.shake * .28, n = k => Math.sin(t * 47 * k) * sh, dq = Math.min(1, g.dead * .7);
-  cam.fov = 62 + tall * 16 + g.kickCam * 15 + kick * .8 - (g.slow ? 5 : 0); cam.position.set(g.x * .8 + n(1.1), 4.1 + n(1.37) + dq * 3 + (mode === 'title' ? -.4 + Math.sin(t * .3) * .6 : 0), 9.6 - g.kickCam * 1.6 + dq * 4 + (mode === 'title' ? 1.5 : 0));
+  cam.fov = 62 + tall * 16 + g.kickCam * 15 + kick * .8 - (g.slow ? 5 : 0);
+  // the camera trails the ship, but never by more than the screen is wide enough to show
+  const room = Math.max(.15, (Math.tan(cam.fov * Math.PI / 360) * cam.aspect * (7.6 - g.kickCam * 1.6) - 2.15) * .72), lag = clamp(g.x * .2, -room, room); cam.position.set(g.x - lag + n(1.1), 4.1 + n(1.37) + dq * 3 + (mode === 'title' ? -.4 + Math.sin(t * .3) * .6 : 0), 9.6 - g.kickCam * 1.6 + dq * 4 + (mode === 'title' ? 1.5 : 0));
   if (mode === 'title') cam.position.x += Math.sin(t * .23) * 3.4; { const p = ZONES[mode === 'title' ? (pick === 5 ? (t / 3 | 0) % 6 : pick) : g.zone === 5 ? g.look : g.zone].p; for (let i = 0; i < 3; i++) { const q = comp.uniforms['uP' + i].value; q.x += (p[i * 3] - q.x) * .06; q.y += (p[i * 3 + 1] - q.y) * .06; q.z += (p[i * 3 + 2] - q.z) * .06; } }
   bay += ((sheet === 'hangar' ? 1 : 0) - bay) * .12; if (bay > .002) { const a = t * .35, c = cam.position; c.x = lerp(c.x, g.x + Math.sin(a) * 6 + 2, bay); c.y = lerp(c.y, 3.1, bay); c.z = lerp(c.z, 8.6, bay); cam.fov = lerp(cam.fov, 46, bay); }
   tilt += ((g.roll || 0) - tilt) * .07; { const a = -g.vx * .0032 + n(.8) * .06 + tilt; cam.up.set(Math.sin(a), Math.cos(a), 0); }
   u.uEye.value += ((mode === 'title' ? 0 : g.eye) - u.uEye.value) * .06; { const q = comp.uniforms.uFx.value, w = mode === 'title' ? NOFX : FX; q.x = w.x; q.w = w.w; q.y += (w.y - q.y) * .08; q.z += (w.z - q.z) * .05; const e = comp.uniforms.uFy.value, f = mode === 'title' ? NOFX : FY; e.x += (f.x - e.x) * .06; e.y += (f.y - e.y) * .05; e.z += (f.z - e.z) * .05; e.w = f.w; }
-  if (g.bob) cam.position.y += Math.abs(Math.sin(g.b * Math.PI)) * 1.5 * g.bob; cam.look(lerp(g.x * .55, g.x, bay), lerp(4.6 + tall * 1.2 - (mode === 'title' ? 5.5 * tall : 0), -.9, bay), lerp(-30, 0, bay));
+  if (g.bob) cam.position.y += Math.abs(Math.sin(g.b * Math.PI)) * 1.5 * g.bob; cam.look(lerp(g.x - lag - clamp(g.x * .25, -room * 1.25, room * 1.25), g.x, bay), lerp(4.6 + tall * 1.2 - (mode === 'title' ? 5.5 * tall : 0), -.9, bay), lerp(-30, 0, bay));
   // screen-space lens for your own black hole
   const uL = comp.uniforms.uL.value; if (ho) { const [lx, ly] = cam.project(0, HY, -HR); uL.set(lx * .5 + .5, ly * .5 + .5, .072 * ho.s, 0); } else uL.z = 0;
   const c = comp.uniforms; c.uCh.value = .012 + kick * .006 + g.kickCam * .07 + g.hit * .09; c.uSp.value = g.dead ? 0 : .035 + g.kickCam * .16 + (ho ? .04 : 0); c.uFl.value = g.flash * .8; c.uDark.value = g.dead ? Math.min(.75, g.dead * .8) : 0; c.uWave.value = g.wave;
@@ -436,5 +446,5 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' || location.h
 // a new version is ready: switch to it now if nobody is playing
 if (navigator.serviceWorker?.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (mode === 'title' && !sheet) location.reload(); });
 if (invite && save.tut) versus();
-if (['127.0.0.1', 'localhost'].includes(location.hostname)) window.S = { FX, FY, teach, STEPS, lesson, solved, pull, keys, get pc() { return pc; }, get paused() { return paused; }, pause, get mode() { return mode; }, warn, menu, openSheet, wear, get G() { return G; }, update, draw, reset, cut, hole, go, end, bits, M, save, set mode(m) { mode = m; } };
+if (['127.0.0.1', 'localhost'].includes(location.hostname)) window.S = { cam, FX, FY, teach, STEPS, lesson, solved, pull, keys, get pc() { return pc; }, get paused() { return paused; }, pause, get mode() { return mode; }, warn, menu, openSheet, wear, get G() { return G; }, update, draw, reset, cut, hole, go, end, bits, M, save, set mode(m) { mode = m; } };
 requestAnimationFrame(tick);

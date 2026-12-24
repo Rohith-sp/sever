@@ -82,3 +82,4 @@ nav{display:flex;width:100%;justify-content:space-between}nav button{min-height:
 #wx{max-width:340px;font-size:23px;text-wrap:balance}#wc{font-size:84px;line-height:1;letter-spacing:.06em;font-weight:800;color:#ffcf9e;user-select:all;-webkit-user-select:all;margin:6px 0}#wi{width:min(80%,300px);height:72px;margin:8px 0;border:0;border-bottom:4px solid #ffcf9e;background:#ffffff14;color:#fff;font:800 50px/1 "Saira Extra Condensed",sans-serif;text-align:center;letter-spacing:.12em;text-transform:uppercase;user-select:text;-webkit-user-select:text;touch-action:auto}#wi:focus{outline:3px solid #ffcf9e}
 @media (max-height:620px){#versus{min-height:40px;font-size:21px}#wc{font-size:64px}#title{padding-top:4vh}h1{font-size:26vw}}
 #versus:disabled{opacity:.55;cursor:default}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}#msg{padding:0 14px;text-wrap:balance}h2,.fine,#wt{max-width:100%}@media (max-width:360px){#msg{font-size:40px}}
