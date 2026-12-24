@@ -1,0 +1,49 @@
+// Sound design. Each effect is several layers mixed, saturated and given a room, rendered once at load into a
+// stereo buffer. In play it's a single buffer source, so a busy moment costs no more than a quiet one.
+const SR = 32000, TAU = Math.PI * 2;
+let seed = 9; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+export const bank = {};
+
+function room(c, len, dark) { const n = len * SR | 0, b = c.createBuffer(2, n, SR); for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); let l = 0; for (let i = 0; i < n; i++) { const k = i / n, a = dark + (1 - dark) * .75 * (1 - k); l += ((R() * 2 - 1) - l) * a; d[i] = l * (1 - k) ** 2.6 * (i < 260 ? i / 260 : 1); }
+  for (let e = 0; e < 7; e++) d[(.006 + R() * .06) * SR | 0] += (R() - .5) * 1.6; } return b; }
+async function make(name, dur, wet, len, dark, fn, peak = .9) {
+  const A = window.OfflineAudioContext || window.webkitOfflineAudioContext, c = new A(2, dur * SR | 0, SR), g = v => { const n = c.createGain(); n.gain.value = v; return n; };
+  const mix = g(1), sat = c.createWaveShaper(), cv = new Float32Array(1025); for (let i = 0; i < 1025; i++) { const x = i / 512 - 1; cv[i] = Math.tanh(x * 2.2) / Math.tanh(2.2); } sat.curve = cv; mix.connect(sat); sat.connect(c.destination);
+  if (wet) { const v = c.createConvolver(); v.buffer = room(c, len, dark); const w = g(wet); sat.connect(v).connect(w).connect(c.destination); }
+  const nb = c.createBuffer(1, SR * 2, SR), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = R() * 2 - 1;
+  const env = (p, t, a, l, v) => { p.setValueAtTime(.0001, t); p.exponentialRampToValueAtTime(v, t + a); p.exponentialRampToValueAtTime(.0001, t + l); };
+  const pan = p => { const n = c.createStereoPanner ? c.createStereoPanner() : g(1); if (n.pan) n.pan.value = p; n.connect(mix); return n; };
+  const k = {
+    tone(f, t, l, v, { type = 'sine', to = 0, a = .003, p = 0, fm = 0, fr = 1.41 } = {}) { const o = c.createOscillator(), e = g(0); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + l * .85); if (fm) { const m = c.createOscillator(), d = g(0); m.frequency.value = f * fr; d.gain.setValueAtTime(f * fm, t); d.gain.exponentialRampToValueAtTime(1, t + l * .5); m.connect(d).connect(o.frequency); m.start(t); m.stop(t + l); } env(e.gain, t, a, l, v); o.connect(e).connect(pan(p)); o.start(t); o.stop(t + l + .02); },
+    air(t, l, v, type, f, { to = 0, q = .8, a = .003, p = 0 } = {}) { const s = c.createBufferSource(), b = c.createBiquadFilter(), e = g(0); s.buffer = nb; s.loop = true; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (to) b.frequency.exponentialRampToValueAtTime(to, t + l); env(e.gain, t, a, l, v); s.connect(b).connect(e).connect(pan(p)); s.start(t, R()); s.stop(t + l + .02); },
+    grains(t, l, n, v, lo, hi, len = .03) { for (let i = 0; i < n; i++) { const x = R() ** 1.8; k.air(t + x * l, len * (.4 + R()), v * (1 - x * .8) * (.4 + R()), 'bandpass', lo * (hi / lo) ** R(), { q: 9, p: R() * 1.6 - .8 }); } },
+    metal(t, l, v, base, n = 9) { for (let i = 0; i < n; i++) { if (base * 1.03 * [1, 1.483, 1.932, 2.546, 2.63, 3.9, 4.41, 5.27, 6.83, 8.1][i % 10] > SR * .47) continue; const r = [1, 1.483, 1.932, 2.546, 2.63, 3.9, 4.41, 5.27, 6.83, 8.1][i % 10]; k.tone(base * r * (1 + R() * .02), t, l * (1.1 - i / n * .8), v / (1 + i * .35), { p: R() * 1.2 - .6 }); } },
+  };
+  fn(k); const b = await c.startRendering(); let pk = 0; for (let ch = 0; ch < 2; ch++) for (const x of b.getChannelData(ch)) if (x > pk) pk = x; else if (-x > pk) pk = -x; const m = peak / (pk || 1); for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] *= m; } bank[name] = b;
+}
+
+export async function render() { // most needed first, yielding between each so the title screen stays smooth
+  const jobs = [
+    ['kick', .34, 0, 0, 0, k => { k.tone(210, 0, .3, 1, { to: 44, a: .001 }); k.tone(1900, 0, .012, .5, { to: 300, a: .0005 }); k.air(0, .012, .35, 'highpass', 4000, { a: .0005 }); }],
+    ['clap', .5, .28, .35, .5, k => { for (const t of [0, .011, .023]) k.air(t, .03, .7, 'bandpass', 1500, { q: 1.3, a: .0006, p: t * 20 - .3 }); k.air(.03, .2, .75, 'bandpass', 1900, { to: 1100, q: .9 }); k.tone(190, 0, .11, .5, { to: 130 }); }],
+    ['hat', .09, 0, 0, 0, k => { k.air(0, .045, .5, 'highpass', 9000, { a: .0006 }); k.metal(0, .03, .12, 5200, 5); }],
+    ['open', .3, .1, .2, .7, k => { k.air(0, .22, .5, 'highpass', 8200, { a: .001 }); k.metal(0, .12, .1, 4700, 6); }],
+    ['orb', 1.3, .4, 1.1, .75, k => { k.tone(880, 0, .55, .5, { fm: 1.7, fr: 2.76 }); k.tone(1760, .004, .8, .22, { p: -.5 }); k.tone(2637, .012, .5, .12, { p: .5 }); k.air(0, .02, .2, 'highpass', 6000, { a: .0005 }); }],
+    ['cut', 3.1, .5, 2.4, .2, k => { k.air(0, .17, .5, 'bandpass', 500, { to: 7500, a: .15, q: 1.4 }); k.tone(70, 0, .17, .3, { type: 'sawtooth', to: 900, a: .15 });          // blade drawn
+      k.metal(.1, 1.5, .3, 1870, 10); k.air(.1, .3, .35, 'highpass', 5500, { p: .3 });                                                                                 // the edge
+      k.tone(150, .165, 1.5, 1.5, { to: 25, a: .002 }); k.tone(58, .17, .9, .8, { type: 'triangle', to: 30 }); k.air(.165, .7, 1.1, 'lowpass', 5200, { to: 90, a: .002 }); // the slam
+      k.grains(.2, 1.3, 46, .55, 1400, 9000, .035); k.grains(.18, .8, 18, .8, 160, 700, .09); }],                                                                      // glass and masonry
+    ['nova', 4.2, .6, 3, .14, k => { k.tone(190, 0, 2.6, 1.7, { to: 21, a: .002 }); k.tone(47, .01, 2.4, .9, { type: 'triangle', to: 26 }); k.air(0, 1.9, 1.3, 'lowpass', 9000, { to: 70, a: .002 }); k.air(.05, 1.4, .4, 'bandpass', 2600, { to: 300, p: -.6 }); k.air(.09, 1.6, .4, 'bandpass', 1900, { to: 220, p: .6 }); k.metal(.02, 2.2, .16, 620, 9); k.grains(.1, 2.4, 60, .5, 300, 6000, .05); }],
+    ['hole', 4.4, .5, 2.6, .12, k => { k.tone(420, 0, 2.6, .8, { to: 24, a: .004 }); for (const d of [-.6, -.2, .2, .6]) k.tone(55 * (1 + d * .012), .1, 4, .34, { type: 'sawtooth', to: 38, a: 1.2, p: d }); k.air(0, 1.4, .7, 'lowpass', 8000, { to: 110 }); k.air(.4, 3.8, .4, 'bandpass', 180, { to: 2600, a: 3.4, q: 2 }); k.tone(110, .8, 3.4, .18, { to: 660, a: 3, fm: .8, fr: .5 }); }],
+    ['hit', 1.4, .35, .9, .3, k => { k.tone(170, 0, .4, 1.4, { to: 34, a: .001 }); k.air(0, .26, 1.4, 'lowpass', 4200, { to: 160, a: .001 }); k.metal(0, .7, .4, 231, 10); k.metal(.02, .3, .25, 1130, 7); k.grains(.02, .5, 24, .7, 700, 5000, .025); }],
+    ['die', 4, .6, 3, .14, k => { k.tone(150, 0, 1.6, 1.6, { to: 22, a: .001 }); k.air(0, 1.6, 1.5, 'lowpass', 7000, { to: 60, a: .001 }); k.metal(0, 1.6, .35, 173, 10); k.tone(330, .05, 2.6, .5, { type: 'sawtooth', to: 19, p: -.2 }); k.tone(334, .05, 2.7, .4, { type: 'sawtooth', to: 18, p: .2 }); k.grains(.1, 2.2, 60, .7, 250, 7000, .05); }],
+    ['crush', .7, .25, .5, .35, k => { k.tone(120, 0, .2, .8, { to: 45 }); k.air(0, .16, .8, 'lowpass', 2600, { to: 200 }); k.grains(0, .35, 26, .8, 350, 4200, .03); }],
+    ['slam', 1.1, .4, .9, .22, k => { k.tone(130, 0, .5, 1.4, { to: 31, a: .001 }); k.air(0, .09, .8, 'lowpass', 3000, { to: 300, a: .001 }); k.metal(.004, .55, .3, 318, 8); k.air(.05, .5, .18, 'highpass', 4500, { a: .05 }); }],
+    ['pass', .62, .15, .4, .4, k => { k.air(0, .55, .8, 'bandpass', 1500, { to: 340, a: .2, q: 1.1 }); k.air(0, .5, .5, 'lowpass', 420, { to: 120, a: .2 }); k.tone(210, 0, .5, .25, { type: 'sawtooth', to: 105, a: .2 }); }, .7],
+    ['full', 2, .5, 1.7, .5, k => { [220, 330, 440, 554, 660].forEach((f, i) => { k.tone(f, i * .055, 1.2, .3, { type: 'sawtooth', p: i * .3 - .6, a: .01 }); k.tone(f * 2, i * .055, 1.4, .25, { fm: .9, fr: 2 }); }); k.air(0, .6, .2, 'highpass', 3000, { a: .4 }); }],
+    ['hunt', 2.6, .5, 2, .18, k => { for (const [f, p] of [[55, 0], [55.6, -.6], [82.4, .6], [110.5, -.3], [116.5, .4]]) k.tone(f, 0, 1.7, .55, { type: 'sawtooth', to: f * .97, a: .03, p }); k.tone(90, 0, 1, 1.1, { to: 27 }); k.air(0, .5, .5, 'lowpass', 1600, { to: 90 }); k.tone(1100, .1, 1, .1, { fm: 3, fr: 1.07, to: 700 }); }],
+    ['tap', .12, 0, 0, 0, k => { k.tone(1500, 0, .05, .5, { to: 700, a: .0006 }); k.air(0, .02, .4, 'bandpass', 3200, { a: .0005 }); }, .5],
+    ['no', .22, 0, 0, 0, k => { k.tone(150, 0, .16, .7, { type: 'square', to: 95 }); k.air(0, .04, .3, 'bandpass', 900); }, .5],
+  ];
+  for (const j of jobs) { try { await make(...j); } catch (e) {} await new Promise(r => setTimeout(r, 0)); }
+}

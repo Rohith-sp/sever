@@ -1,14 +1,67 @@
-# Sever
+<p align="center"><a href="https://rohith-sp.github.io/sever/"><img src="docs/banner.jpg" alt="Sever: a black ship racing through a city built on the inside of a tube, toward a black hole"></a></p>
 
-A 3D arcade game for phones. You ride through a city built on the inside of a tube, heading for a black hole.
+<h3 align="center">Cut the world in half before it kills you.</h3>
 
-- **Drag** to steer.
-- **Flick up** to cut the marked slab out of the world. Gaps close, and whatever was inside is crushed.
-- **Flick down** to open your own black hole, once you've collected 20 lights.
-- Every 32 beats, the lap you just rode comes back as a rider and drops mines on the line you took.
+<p align="center">A 3D arcade game for phones. Under 60 KB to download, and it works offline after the first visit.<br><br><a href="https://rohith-sp.github.io/sever/"><b>Play it on your phone</b></a></p>
 
-Everything runs on the beat, including the score, which is generated live. There are no image, model or audio files.
+<table><tr>
+<td width="38%"><img src="docs/play.webp" alt="Gameplay: a gap in the road is cut away, then a black hole swallows the walls ahead"></td>
+<td>
 
-`game.js` holds the rules, scene and input, `shaders.js` the look and `music.js` the sound. `lib/` holds [three.js](https://threejs.org) (MIT) and the Saira Extra Condensed font (OFL).
+### How to play
 
-To run it locally, serve the folder (`python3 -m http.server`) and open it on a phone. An earlier game, Peekabruh, is in this repo's history.
+| Do this | To |
+|---|---|
+| **Drag** | Steer |
+| **Flick up** | Cut the marked slab out of the world. Gaps close, and anything inside is crushed |
+| **Flick down** | Open your own black hole, once the bar is full |
+
+- Collect lights to charge the black hole and unlock ships.
+- Squeeze past walls to build your chain, up to x5. One hit resets it.
+- Every 32 beats, the lap you just rode comes back as a rival and drops mines along your old line.
+
+</td></tr></table>
+
+## Five zones, five Wardens
+
+![The five zones: Ember Ring, Cold Quarter, Acid Works, Red Shift and Event Horizon](docs/zones.jpg)
+
+Each zone adds a new hazard and ends with a Warden. It fires from a distance, then dives into cutting range. After the fifth zone they start again, faster.
+
+![The menu, the hangar, and a Warden](docs/screens.jpg)
+
+There are five ships with different trade-offs, 20 missions, and a daily run that gives everyone the same course.
+
+## How it works
+
+There's no game engine, framework, build step, image or audio file in the game. (The pictures above are only for this page.)
+
+| File | What it does |
+|---|---|
+| `game.js` | Rules, scene, menus, input |
+| `gl.js` | A small WebGL2 renderer, about 5 KB compressed |
+| `shaders.js` | The city, wet road, black holes, bloom and lens effects |
+| `music.js` | The score, played live in time with the track |
+| `sfx.js` | 17 sound effects, synthesised in stereo with reverb when the game loads |
+| `data.js` | Zones, ships and missions |
+| `sw.js` | Offline support |
+
+**The track is measured in beats.** A cut always removes exactly four, so obstacles stay in time with the music.
+
+**The city is one draw call.** The vertex shader bends about 1,600 boxes around the tube, scrolls them, and pulls them toward a black hole when one is open.
+
+**Quality adjusts itself.** If frames run slow, the game lowers its resolution. Settings also has Battery saver and Maximum.
+
+## Run it locally
+
+```sh
+git clone https://github.com/Rohith-sp/sever
+cd sever
+python3 -m http.server
+```
+
+The game needs a touchscreen, or touch emulation in your browser's dev tools. When you change a file, change `VERSION` in `sw.js` too, so returning players get the update.
+
+## Credits
+
+Made by [Rohith](https://github.com/Rohith-sp) with Claude. The typeface is Saira Extra Condensed, under the [Open Font License](lib/saira-LICENSE). This repo's first game, Peekabruh, is in the commit history.
