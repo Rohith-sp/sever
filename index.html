@@ -2,54 +2,27 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<title>Sever</title>
+<meta name="claude:search" content="Sever is a fast 3D arcade game for phones. The player rides a black hover racer through a city built on the inside of a giant tube, toward a black hole. Drag to steer, flick up to cut a slab out of the world, flick down to open a black hole. Earlier laps return as holographic riders that drop mines. Cinematic orange and deep blue lighting with a live generated techno score.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1b1036">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="description" content="They freeze when you look. Hide them under your thumb and sneak them home. A puzzle game for phones.">
-<title>Peekabruh</title>
-<meta name="claude:search" content="Peekabruh is a touch-only puzzle game for phones. Small fuzzy creatures freeze while seen and move only when the player's thumb hides them, and spiky monsters follow the same rule. The player drags a thumb shadow to lead them home past walls, holes and lamplight, across 12 levels and an endless mode. Bright flat colour, cartoon eyes and generated music.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23ffbe0b'/><circle cx='16' cy='17' r='11' fill='%231b1036'/><circle cx='12' cy='15' r='3.4' fill='white'/><circle cx='20' cy='15' r='3.4' fill='white'/></svg>">
+<meta name="theme-color" content="#05070d">
+<meta name="description" content="Cut the world in half before it kills you. A 3D arcade game for phones.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2305070d'/><circle cx='16' cy='16' r='8' fill='none' stroke='%23ff8a3c' stroke-width='3'/><path d='M1 17l30-3v2L1 19z' fill='%23ffd9a8'/></svg>">
 <link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
 <body>
-<canvas id="c" aria-label="Game board"></canvas>
-
-<header id="hud" hidden>
-  <button id="bMenu" aria-label="Levels"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h14"/></svg></button>
-  <button id="bRetry" aria-label="Restart level"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.1M19 3v5h-5"/></svg></button>
-  <p id="lvl"></p>
-  <button id="bEye" aria-label="Blink now"><canvas id="eye" width="168" height="96"></canvas></button>
-</header>
-<p id="hint" aria-live="polite"></p>
-
-<section id="title" class="scr">
-  <h1>Peekabruh</h1>
-  <p class="how">Put your thumb on it<br>and don't look</p>
-  <button id="bLevels" class="btn">Levels</button>
-</section>
-
-<section id="levels" class="scr sheet" hidden>
-  <h2>Levels</h2>
-  <div id="grid"></div>
-  <div class="row"><button id="bMusic" class="btn"></button><button id="bSound" class="btn"></button></div>
-  <button id="bBack" class="btn solid">Back</button>
-</section>
-
-<section id="win" class="scr" hidden>
-  <h2 id="winH"></h2>
-  <p id="winP"></p>
-  <button id="bNext" class="btn solid">Next level</button>
-  <button id="bAgain" class="btn">Play it again</button>
-</section>
-
-<section id="desk" class="scr" hidden>
-  <h1>Peekabruh</h1>
-  <p class="how">This game needs a real thumb.<br>Open this page on your phone:</p>
-  <p id="url"></p>
-  <button id="bCopy" class="btn solid">Copy link</button>
-</section>
-<section id="turn" class="scr"><p class="how">Turn your phone upright</p></section>
-
-<script src="game.js"></script>
+<canvas id="c" aria-label="Game view"></canvas>
+<div id="hud" hidden>
+  <div id="top"><b id="score">0</b><span id="hull" aria-label="Hull"></span></div>
+  <button id="pause" aria-label="Pause"><i></i><i></i></button>
+  <div id="bot"><div id="cuts" aria-label="Cuts ready"><i></i><i></i><i></i><span>Cut</span></div><div id="hole" aria-label="Black hole charge"><i></i><span>Black hole</span></div></div>
+</div>
+<p id="msg" aria-live="polite"></p>
+<section id="title"><h1><span>Sever</span><span aria-hidden="true">Sever</span></h1><p id="load">Building the city…</p></section>
+<section id="over" hidden><h2 id="oh"></h2><p id="os"></p><p id="ob"></p><button id="again" class="go">Ride again</button><button id="snd" class="alt"></button></section>
+<section id="desk" hidden><h2>Sever needs a thumb</h2><p>Open this page on your phone:</p><p id="url"></p></section>
+<section id="turn"><h2>Turn your phone upright</h2></section>
+<script type="module" src="game.js"></script>
 </body>
 </html>

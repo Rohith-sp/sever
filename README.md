@@ -1,16 +1,14 @@
-# Peekabruh
+# Sever
 
-**They freeze when you look, so don't look.**
+A 3D arcade game for phones. You ride through a city built on the inside of a tube, heading for a black hole.
 
-A phone-only puzzle game. Creatures freeze while you can see them and move only when your thumb hides them. So do the monsters. Every few seconds you blink, and everything moves at once.
+- **Drag** to steer.
+- **Flick up** to cut the marked slab out of the world. Gaps close, and whatever was inside is crushed.
+- **Flick down** to open your own black hole, once you've collected 20 lights.
+- Every 32 beats, the lap you just rode comes back as a rider and drops mines on the line you took.
 
-The music follows the same rule: it is generated live, and the melody only wakes when something is moving under your thumb.
+Everything runs on the beat, including the score, which is generated live. There are no image, model or audio files.
 
-Plain HTML, CSS and JavaScript, with no libraries, build step or image files.
+`game.js` holds the rules, scene and input, `shaders.js` the look and `music.js` the sound. `lib/` holds [three.js](https://threejs.org) (MIT) and the Saira Extra Condensed font (OFL).
 
-- `index.html`: screens and buttons
-- `style.css`: layout
-- `game.js`: levels, simulation, music, drawing
-
-To add a level, add a line to `LEVELS` in `game.js`. The board is 360 by 600 units.
-After level 12, endless levels are generated from a seed, so level N is the same for everyone.
+To run it locally, serve the folder (`python3 -m http.server`) and open it on a phone. An earlier game, Peekabruh, is in this repo's history.
