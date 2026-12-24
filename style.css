@@ -52,6 +52,14 @@ nav{display:flex;width:100%;justify-content:space-between}nav button{min-height:
 .fine{max-width:330px;margin-bottom:10px}.row{display:flex;gap:16px}.alt{font-size:23px}
 #mul{position:absolute;left:0;top:78px;font-style:normal;font-size:30px;font-weight:800;color:#ffcf9e}
 #boss{position:absolute;top:calc(20px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:34%;text-align:center;font-size:19px}#boss i{display:block;height:7px;margin-top:4px;transform:skewX(-24deg);background:linear-gradient(90deg,#ff4a3c var(--f,100%),#ffffff33 var(--f,100%))}
-#toast{position:absolute;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);padding:8px 20px;background:#fff;color:#05070d;font-size:22px;font-weight:800;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;width:max-content;max-width:90%;text-align:center}#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast{position:absolute;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translate(-50%,-14px);padding:8px 20px;background:#fff;color:#05070d;font-size:22px;font-weight:800;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;width:max-content;max-width:90%;text-align:center}#toast.on{opacity:1;transform:translate(-50%,0)}
 @media (max-height:640px){h1{font-size:34vw}#ob{font-size:20px}}
 #title{background:linear-gradient(#05070d00 52%,#05070de0 88%)}
+#mess{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pop{pointer-events:auto;position:absolute;width:62%;max-width:290px;padding:10px 14px 12px;background:#f2eee6;color:#14100c;box-shadow:7px 7px 0 #05070d;animation:pop .16s}
+.pop b{display:block;padding-right:34px;font-size:24px;line-height:1;font-weight:800}.pop p{font-size:19px;margin:5px 0 9px}.pop div{display:flex;gap:8px}.pop div button{flex:1;min-height:44px;background:#14100c;color:#f2eee6;font-size:20px}
+.pop .x{position:absolute;right:0;top:0;width:44px;height:44px;font-size:28px}
+.fake{position:absolute;inset:0;background:#0b2bd8;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:8px}.fake strong{font-size:104px;line-height:.9}
+.jump,.fake{z-index:5}.jump{position:absolute;inset:0;background:#000;display:grid;place-items:center}.jump canvas{position:absolute;height:100%;left:50%;margin-left:-32.6vh;animation:jump .72s cubic-bezier(.1,.9,.2,1) both;filter:contrast(1.35)}
+#wt{max-width:320px;font-size:23px;margin-bottom:12px}
+@keyframes pop{from{transform:scale(.6)}}@keyframes jump{0%{transform:scale(.25)}35%{transform:scale(1.25) rotate(-3deg)}50%{transform:scale(1.2) rotate(4deg)}65%{transform:scale(1.32) rotate(-4deg)}100%{transform:scale(2.1)}}

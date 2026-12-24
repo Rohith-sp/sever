@@ -2,7 +2,7 @@
 
 <h3 align="center">Cut the world in half before it kills you.</h3>
 
-<p align="center">A 3D arcade game for phones. About 60 KB to download, and it works offline after the first visit.<br><br><a href="https://rohith-sp.github.io/sever/"><b>Play it on your phone</b></a></p>
+<p align="center">A 3D arcade game for phones. Under 70 KB to download, and it works offline after the first visit.<br><br><a href="https://rohith-sp.github.io/sever/"><b>Play it on your phone</b></a></p>
 
 <table><tr>
 <td width="38%"><img src="docs/play.webp" alt="Gameplay: a gap in the road is cut away, then a black hole swallows the walls ahead"></td>
@@ -22,15 +22,23 @@
 
 </td></tr></table>
 
-## Five zones, five Wardens
+## Five zones, and then one more
 
 ![The five zones: Ember Ring, Cold Quarter, Acid Works, Red Shift and Event Horizon](docs/zones.jpg)
 
-Each zone adds a new hazard and ends with a Warden. It fires from a distance, then dives into cutting range. After the fifth zone they start again, faster.
+Each zone adds a new hazard and ends with a Warden. It fires from a distance, then dives into cutting range. Beat all five to reach the last stage.
 
 ![The menu, the hangar, and a Warden](docs/screens.jpg)
 
-There are five ships with different trade-offs, 20 missions, and a daily run that gives everyone the same course.
+There are five ships with different trade-offs, 21 missions, and a daily run that gives everyone the same course.
+
+## The last stage
+
+It's called Anything, it never ends, and it uses every hazard, colour and track from the other five. A director adds to that: the road flips over, the steering reverses, boulders roll in, pop-ups cover the view, and things in the dark start talking.
+
+The monster voices are synthesised and the jump-scare faces are drawn by code, so no two are the same. You can turn jump scares off before you enter or in Settings.
+
+> **Warning:** loud sounds, flashing colours and jump scares.
 
 ## Soundtrack
 
@@ -56,7 +64,8 @@ There's no game engine, framework, build step, image or audio file in the game. 
 | `gl.js` | A small WebGL2 renderer, about 5 KB compressed |
 | `shaders.js` | The city, wet road, black holes, bloom and lens effects |
 | `music.js` | The seven tracks and the sequencer |
-| `sfx.js` | 17 sound effects and 15 instruments, synthesised in stereo when the game loads |
+| `sfx.js` | 26 sound effects and 15 instruments, synthesised in stereo when the game loads |
+| `chaos.js` | The last stage: events, pop-ups, faces |
 | `data.js` | Zones, ships and missions |
 | `sw.js` | Offline support |
 

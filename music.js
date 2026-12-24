@@ -113,6 +113,7 @@ export const sfx = {
   hit() { if (!on()) return; play('hit', .95); duck(.25, .22, .2); filt(700, .02); filt(18000, .35, .25); },
   crush(x = 0, r = 1) { play('crush', .4, { rate: r * (.8 + Math.random() * .45), pan: x / 8 }); },
   slam(x) { play('slam', .5, { rate: .9 + Math.random() * .2, pan: x / 8 }); },
+  any(n, v) { if (!on()) return; play(n, v); if (/roar|scream|shriek|laugh/.test(n)) duck(.3, .5, .4); },
   pass(x, near) { play('pass', near ? .75 : .32, { rate: (near ? 1.15 : .9) + Math.random() * .2, pan: x / 3.5 }); },
   full() { play('full', .5); }, hunt() { if (!on()) return; play('hunt', .85); duck(.45, .5, .4); }, tap() { play('tap', .5); }, no() { play('no', .5); },
   die() { if (!on()) return; play('die', 1); duck(.2, .5, 1); filt(160, .35); },

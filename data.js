@@ -5,6 +5,7 @@ export const ZONES = [
   { n: 'Acid Works', p: [.2, .6, .08, .78, .16, .04, .05, .09, .75], tip: 'The walls are moving' },
   { n: 'Red Shift', p: [1.1, .1, .1, 0, .35, .15, .12, .1, .75], tip: 'Doors slide as you reach them' },
   { n: 'Event Horizon', p: [.85, .2, .2, .35, .5, .3, .9, .2, .6], tip: 'Everything at once' },
+  { n: 'Anything', p: [.55, .1, .45, .1, .8, .25, .75, .15, .4], tip: 'Good luck' },
 ];
 export const SHIPS = [
   { n: 'Needle', d: 'Balanced. Three hull, no surprises.', c: 0, s: {}, hull: 3, steer: 1, cut: 8, hole: 20 },

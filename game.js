@@ -2,13 +2,14 @@ import * as T from './gl.js';
 import * as X from './shaders.js';
 import * as M from './music.js';
 import { ZONES, SHIPS, MISSIONS } from './data.js';
+import { director } from './chaos.js';
 
 /* Sever
    The track is measured in beats. Cutting always removes exactly four, so the world stays on the music. */
 const U = 22, C = U * 4, LOOP = 32, REC = 8, CITY = 360;
 const $ = i => document.getElementById(i), rnd = Math.random, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, k) => a + (b - a) * k;
 const ease = k => k * k * (3 - 2 * k), LANE = i => -5.8 + i * 2.9;
-const save = (() => { let d = { best: 0, echo: null, mute: false, cutOk: 0, holeOk: 0, light: 0, own: [0], ship: 0, reach: 0, count: {}, done: [], day: '', dayBest: 0, quiet: false, track: 0, still: false, sens: 1, gfx: 0 }; try { Object.assign(d, JSON.parse(localStorage.sever || '{}')); } catch (e) {} return d; })();
+const save = (() => { let d = { best: 0, echo: null, mute: false, cutOk: 0, holeOk: 0, light: 0, own: [0], ship: 0, reach: 0, count: {}, done: [], day: '', dayBest: 0, quiet: false, track: 0, scare: null, still: false, sens: 1, gfx: 0 }; try { Object.assign(d, JSON.parse(localStorage.sever || '{}')); } catch (e) {} return d; })();
 const store = () => { try { localStorage.sever = JSON.stringify(save); } catch (e) {} };
 const buzz = p => { if (!save.still && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
 
@@ -17,12 +18,12 @@ let G, mode = 'title';
 let gs0 = 1; const gr = () => { gs0 = gs0 + 0x6D2B79F5 | 0; let t = Math.imul(gs0 ^ gs0 >>> 15, 1 | gs0); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 function reset(auto, zone = 0, seed = 0) {
   const ship = SHIPS[save.ship]; gs0 = seed || (rnd() * 1e9 | 0);
-  G = { auto, zone, zb: 0, ship, max: ship.hull, daily: !!seed, boss: null, chain: 0, near: 0, holes: 0, ncut: 0, lights: 0, wardens: 0, fed: 0, clean: 0, cleanBest: 0, chainBest: 1, b: 0, bpm: 126, ts: 1, D: 0, x: 0, tx: 0, vx: 0, y: 0, score: 0, hull: ship.hull, inv: 0, cuts: 3, orbs: 0, sev: 0, crushed: 0, killed: 0,
+  G?.c?.stop(); G = { auto, roll: 0, rev: 0, size: 1, surge: 0, eye: 0, look: 5, trk: 5, c: null, zone, zb: 0, ship, max: ship.hull, daily: !!seed, boss: null, chain: 0, near: 0, holes: 0, ncut: 0, lights: 0, wardens: 0, fed: 0, clean: 0, cleanBest: 0, chainBest: 1, b: 0, bpm: 126, ts: 1, D: 0, x: 0, tx: 0, vx: 0, y: 0, score: 0, hull: ship.hull, inv: 0, cuts: 3, orbs: 0, sev: 0, crushed: 0, killed: 0,
     haz: [], coins: [], gaps: [], ech: [], rec: new Float32Array(LOOP * REC), ri: -1, loop: 0, gen: 0, lane: 2, lastGap: 0,
     cut: null, cityOff: 0, cityCut: null, hole: null, shake: 0, kickCam: 0, flash: 0, hit: 0, wave: 0, dead: 0, t: 0, slow: false };
   if (!auto && save.echo) G.ech.push({ rec: save.echo, i: 0, born: 4, soft: 1 });
 }
-const tempo = () => Math.min(172, 124 + G.zone * 8 + Math.min(4, (G.b - G.zb) / 32) * 3);
+const tempo = () => Math.min(172, 124 + G.zone * 8 + Math.min(4, (G.b - G.zb) / 32) * 3) + G.surge;
 const rel = d => { const c = G.cut; let r = d - G.D; if (c && d >= c.d1) r -= C * ease(c.p); return r; };
 
 function genBar() {
@@ -76,7 +77,7 @@ function wound() {                      // the Warden loses a third of its ring 
   if (w.hp > 0) { if (!G.auto) flashMsg(w.hp + (w.hp > 1 ? ' cuts' : ' cut') + ' to go', 1); return; }
   w.dead = 1; G.wardens++; add2(5000); G.lights += 40; G.hull = G.max; G.flash = 1; G.wave = 1; G.shake = 2.4; burst(0, 8, w.r, 110, 70, HOT, 1, 1.2);
   if (!G.auto) { M.sfx.nova(); buzz([60, 40, 60, 40, 240]); }
-  G.zone++; G.zb = Math.ceil(G.b / 4) * 4; const z = G.zone % 5; if (!G.auto) { if (!G.daily && G.zone < 5) save.reach = Math.max(save.reach, G.zone); store(); flashMsg('Warden down\n' + ZONES[z].n, 2.4); if (ZONES[z].tip && G.zone < 5) setTimeout(() => toast(ZONES[z].tip), 2600); }
+  const z = G.zone = Math.min(5, G.zone + 1); G.zb = Math.ceil(G.b / 4) * 4; if (!G.auto) { if (!G.daily) save.reach = Math.max(save.reach, G.zone); store(); flashMsg('Warden down\n' + ZONES[z].n, 2.4); if (z === 5 && save.scare === null) { store(); return warn(); } if (ZONES[z].tip) setTimeout(() => toast(ZONES[z].tip), 2600); }
 }
 function warden(db) {
   const w = G.boss; if (!w) { if (!G.menu && G.b - G.zb >= 64) { G.boss = { hp: 3 + (G.zone / 5 | 0), full: 3 + (G.zone / 5 | 0), r: 330, t: 0, shot: 0, a: 0 }; if (!G.auto) { M.sfx.hunt(); flashMsg('Warden', 1.6); } } return; }
@@ -87,7 +88,7 @@ function warden(db) {
 }
 function hurt(why) {
   if (G.inv > 0 || G.dead) return; G.hull--; G.chain = 0; G.clean = -1; G.inv = 2.2; G.hit = 1; G.shake = 1.2; if (!G.auto) { M.sfx.hit(); buzz(160); } burst(G.x, 1, 0, 16, 20, HOT, 1, .3);
-  if (G.hull <= 0) { G.dead = .001; G.why = why; if (!G.auto) { msgT = 0; $('msg').className = ''; M.sfx.die(); } burst(G.x, 1, 0, 60, 34, HOT, 1, .5); burst(G.x, 1, 0, 30, 24, DARK, 0, .8); G.flash = 1; }
+  if (G.hull <= 0) { G.dead = .001; G.c?.stop(); G.why = why; if (!G.auto) { msgT = 0; $('msg').className = ''; M.sfx.die(); } burst(G.x, 1, 0, 60, 34, HOT, 1, .5); burst(G.x, 1, 0, 30, 24, DARK, 0, .8); G.flash = 1; }
 }
 const lead = e => { const want = U * (2.3 + e.i * .85), k = clamp((G.b - e.born) / 3, 0, 1); return lerp(320, want, 1 - (1 - k) ** 3); };
 const ex = (e, off = 0) => { const p = ((G.b - off) % LOOP + LOOP) % LOOP * REC, i = p | 0; return lerp(e.rec[i], e.rec[(i + 1) % (LOOP * REC)], p - i) || 0; };
@@ -104,6 +105,7 @@ const spot = (o, k) => o.mv ? clamp(o.x0 + Math.sin((G.b + k) * Math.PI / 4) * 2
 let kick = 0, lastBeat = -1;
 export function update(dt) {
   const g = G; g.t += dt; if (g.auto) pilot(dt);
+  if (g.zone === 5 && !g.menu && !g.dead) { if (!g.c) g.c = chaos(); if (g.b - g.zb > 2 && Math.floor(g.b) !== g.cb) { g.cb = Math.floor(g.b); g.c.beat(g.cb); } }
   const wantSlow = !g.auto && !save.cutOk && !g.dead && !g.cityCut && g.cuts >= 1 && !g.menu && !!ready() && ready().a - g.D < U * 1.7; g.slow = wantSlow;
   g.ts += ((g.dead ? Math.max(.12, 1 - g.dead * 1.1) : wantSlow ? .1 : 1) - g.ts) * Math.min(1, dt * 9);
   g.bpm += (tempo() - g.bpm) * Math.min(1, dt); const db = dt * g.bpm / 60 * g.ts, D0 = g.D; g.b += db; g.D += db * U; if (!g.dead) g.score += db * 10 * mul(); warden(db);
@@ -128,8 +130,8 @@ export function update(dt) {
   if (!g.dead) {
     for (const o of g.haz) { if (o.dead || o.suck) continue; const r = o.d - g.D, was = o.d - D0;
       if (o.ham && !o.hitG && r < U * 1.05) { o.hitG = 1; if (r > 0) { g.shake = Math.max(g.shake, .3); if (!g.auto) M.sfx.slam(o.x - g.x); burst(o.x, .2, r, 4, 12, HOT, 1, .22); } }
-      if (was > -(o.z / 2 + .6) && r < o.z / 2 + 1.7 && Math.abs(o.x - g.x) < o.w / 2 + .72) { o.by = 1; hurt(o.hot ? 'The Warden got you.' : o.k === 'm' ? 'Your own mine got you.' : 'You hit a wall.'); smash(o); } }
-    for (const o of g.haz) if (!o.by && !o.dead && !o.suck && o.d < g.D) { o.by = 1; const gap = Math.abs(o.x - g.x) - o.w / 2 - .72; if (gap < 2.6 && !g.auto) { const near = gap < .55; M.sfx.pass(o.x - g.x, near); if (near) { g.near++; link(); add2(100 * (g.ship.near || 1)); if (g.ship.near) { g.orbs = Math.min(g.ship.hole, g.orbs + 1); g.lights++; } buzz(12); burst(o.x + Math.sign(g.x - o.x) * o.w / 2, .8, 0, 5, 14, HOT, 1, .16); } } }
+      if (was > -(o.z / 2 + .6) && r < o.z / 2 + 1.7 && Math.abs(o.x - g.x) < o.w / 2 + .72 * g.size) { o.by = 1; hurt(o.hot ? 'The Warden got you.' : o.k === 'm' ? 'Your own mine got you.' : 'You hit a wall.'); smash(o); } }
+    for (const o of g.haz) if (!o.by && !o.dead && !o.suck && o.d < g.D) { o.by = 1; const gap = Math.abs(o.x - g.x) - o.w / 2 - .72 * g.size; if (gap < 2.6 && !g.auto) { const near = gap < .55; M.sfx.pass(o.x - g.x, near); if (near) { g.near++; link(); add2(100 * (g.ship.near || 1)); if (g.ship.near) { g.orbs = Math.min(g.ship.hole, g.orbs + 1); g.lights++; } buzz(12); burst(o.x + Math.sign(g.x - o.x) * o.w / 2, .8, 0, 5, 14, HOT, 1, .16); } } }
     for (const o of g.coins) { const r = o.d - g.D; if (r < 1.5 && r > -2.5 && Math.abs(o.x - g.x) < 1.75) { o.dead = 1; g.orbs = Math.min(g.ship.hole, g.orbs + 1); g.lights++; add2(15); if (!g.auto) M.sfx.orb(o.x - g.x); burst(o.x, 1.1, r, 3, 9, [2.4, 2, 1.4], 1, .16); if (g.orbs === g.ship.hole && !g.auto && !g.full) { g.full = 1; M.sfx.full(); if (!save.holeOk || !g.told) { g.told = 1; flashMsg('Flick down', 2.4); } } } }
     const q = g.gaps.find(q => q.a < g.D - .4 && q.b > g.D + .4); if (q) { if (g.inv <= 0) hurt('You rode off the edge.'); q.done = 1; } g.y = lerp(g.y, q ? -.8 : 0, Math.min(1, dt * 10));
   } else g.dead += dt;
@@ -143,7 +145,7 @@ export function update(dt) {
 const cv = $('c'); let gl; try { gl = new T.Renderer(cv); } catch (e) { $('load').textContent = 'This browser can’t run WebGL 2, which Sever needs.'; throw e; }
 const list = [], cam = new T.Camera(.5, 1200);
 const u = { uT: { value: 0 }, uKick: { value: 0 }, uPulse: { value: 0 }, uCam: { value: cam.position }, uCutA: { value: 0 }, uCutP: { value: 0 }, uCutOn: { value: 0 }, uC: { value: C }, uTrav: { value: 0 }, uLen: { value: CITY }, uHole: { value: new T.Vector4() },
-  uDist: { value: 0 }, uU: { value: U }, uPx: { value: 0 }, uZone: { value: 0 }, uBoost: { value: 0 }, uGap: { value: Array.from({ length: 6 }, () => new T.Vector2(1e5, 1e5)) } };
+  uDist: { value: 0 }, uU: { value: U }, uPx: { value: 0 }, uZone: { value: 0 }, uBoost: { value: 0 }, uEye: { value: 0 }, uGap: { value: Array.from({ length: 6 }, () => new T.Vector2(1e5, 1e5)) } };
 const mat = (v, f, o, own) => new T.Material(v, f, { ...u, ...own }, o);
 const add = (m, order = 0) => { m.order = order; list.push(m); return m; };
 
@@ -192,11 +194,12 @@ const done = m => { m.im.dirty = m.ic.dirty = true; if (m.twin) m.twin.count = m
 let W, H, scale = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3 ? .72 : 1, rt, a1, a2, b1, b2;
 const pm = (f, un) => new T.Material(X.quadV, f, un, { depthTest: false, depthWrite: false, side: T.DoubleSide });
 const bright = pm(X.brightF, { a: { value: null }, px: { value: new T.Vector2() } }), blur = pm(X.blurF, { a: { value: null }, px: { value: new T.Vector2() } });
-const comp = pm(X.compF, { a: { value: null }, b1: { value: null }, b2: { value: null }, uAsp: { value: 1 }, uCh: { value: 0 }, uSp: { value: 0 }, uFl: { value: 0 }, uT: u.uT, uDark: { value: 0 }, uWave: { value: 0 }, uL: { value: new T.Vector4() }, uP0: { value: new T.Vector3(1, 0, 0) }, uP1: { value: new T.Vector3(0, 1, 0) }, uP2: { value: new T.Vector3(0, 0, 1) } });
+const comp = pm(X.compF, { a: { value: null }, b1: { value: null }, b2: { value: null }, uAsp: { value: 1 }, uCh: { value: 0 }, uSp: { value: 0 }, uFl: { value: 0 }, uT: u.uT, uDark: { value: 0 }, uWave: { value: 0 }, uL: { value: new T.Vector4() }, uFx: { value: new T.Vector4() }, uP0: { value: new T.Vector3(1, 0, 0) }, uP1: { value: new T.Vector3(0, 1, 0) }, uP2: { value: new T.Vector3(0, 0, 1) } });
 function fit() { W = innerWidth; H = innerHeight; const d = Math.min(devicePixelRatio || 1, save.gfx === 2 ? 2 : 1.45) * (save.gfx === 1 ? .6 : save.gfx === 2 ? 1 : scale), w = Math.round(W * d), h = Math.round(H * d); cv.width = w; cv.height = h; [rt, a1, a2, b1, b2].forEach(t => t && gl.free(t)); const mk = (k, s) => gl.target(Math.max(2, w / k | 0), Math.max(2, h / k | 0), k === 1, s); rt = mk(1, 2); a1 = mk(4); a2 = mk(4); b1 = mk(12); b2 = mk(12); cam.aspect = W / H; comp.uniforms.uAsp.value = W / H; }
 const pass = (m, src, dst, x, y) => { if (m !== comp) { m.uniforms.a.value = src; m.uniforms.px.value.set(x, y); } gl.pass(m, dst, cv.width, cv.height); };
 
-let bay = 0, sheet = '', pick = save.reach;
+let tilt = 0, bay = 0, sheet = '', pick = save.reach;
+let sz = 1; const FX = new T.Vector4(), NOFX = new T.Vector4();
 function draw() {
   const g = G, t = g.t; u.uT.value = t; u.uKick.value = kick; u.uPulse.value = (g.b % 1) * 170; u.uDist.value = g.D % (U * 320); u.uTrav.value = (g.D + g.cityOff) % CITY; u.uPx.value = g.x;
   const cc = g.cityCut; u.uCutOn.value = cc ? 1 : 0; if (cc) { u.uCutA.value = cc.a - g.D; u.uCutP.value = ease(cc.p); }
@@ -208,6 +211,7 @@ function draw() {
   const hs = g.haz; for (let i = hs.length; i--;) { const o = hs[i]; let z = rel(o.d); if (z > 330) continue; let x = o.x, y = 0, k = 1, r = 0; if (o.ham) { const f = clamp((z / U - 1.05) / 1.1, 0, 1); y = 34 * f * f; }
     if (o.suck) { const q = Math.min(1, o.suck), e = q * q, a = q * 7; k = 1 - e * .92; const bx = lerp(x, 0, e), by = lerp(y + o.h / 2, HY, e), rr = Math.sin(q * Math.PI) * 9; x = bx + Math.cos(a) * rr; y = by + Math.sin(a) * rr - o.h * k / 2; z = lerp(z, HR, e); r = a; }
     if (o.k === 'm') { const p = 1 + kick * .28; put(spikes, x, 1.05 + y + (o.up || 0), -z, t * 2 + o.s * 6, t * 1.4, r, .72 * p * k, .72 * p * k, .72 * p * k, o.hot ? HOT : ICE); }
+    else if (o.ball) put(spikes, x, 1.7 * k + y + (o.up || 0), -z, -g.D * .3 + o.d * .3, 0, r, 1.9 * k, 1.9 * k, 1.9 * k, [.16, .15, .17]);
     else { put(blocks, x, y + o.h * k / 2, -z, r * .7, r * .5, r, o.w * k, o.h * k, o.z * k, HOT, (.8 + kick * .5)); if (o.ham && y > 1 && z < U * 4 && !o.suck) put(blocks, x, .03, -z, 0, 0, 0, o.w, .05, o.z, HOT, .4 + 1.2 * (1 - y / 34)); } }
   for (const o of g.coins) { const z = rel(o.d); if (z < 230) { const k = .34 * (1 + kick * .25); put(coins, o.x, 1.05, -z, 0, t * 3 + o.s * 6, 0, k, k * 1.45, k, [2.2, 1.75, 1.15]); } }
   for (const p of bits) { if (p.z < 1.5 && Math.hypot(p.x - g.x, p.z) > 2.5) continue; const k = p.s * Math.min(1, p.l * 2.5); put(chips, p.x, p.y, -p.z, p.r, p.r * .7, p.r * .4, k, k, k * (p.g ? 2.4 : 1), p.c, p.g ? p.l * .6 : 1); }
@@ -218,15 +222,16 @@ function draw() {
   [blocks, spikes, coins, chips, flow, slabs].forEach(done);
   // riders
   const alive = !g.dead, blink = g.inv > 0 && !g.dead && !g.auto && (t * 14 | 0) % 2 === 0; craft.visible = craftR.visible = alive && !blink; mine.uniforms.uHit.value = g.hit;
-  const roll = clamp(-g.vx * .032, -.75, .75); craft.position.set(g.x, .42 + g.y + Math.sin(t * 5) * .04 + kick * .05, 0); craft.rotation.set(-g.kickCam * .1, clamp(-g.vx * .012, -.3, .3), roll); craft.update(); craftR.world.set(craft.world); for (let i = 1; i < 16; i += 4) craftR.world[i] *= -1; jets.forEach(j => j.mat.uniforms.uL.value = 1.5 + kick * .9 + g.kickCam * 3.5);
+  const roll = clamp(-g.vx * .032, -.75, .75); craft.scale.setScalar(.8 * (sz += (g.size - sz) * .12)); craft.position.set(g.x, .42 + g.y + Math.sin(t * 5) * .04 + kick * .05, 0); craft.rotation.set(-g.kickCam * .1, clamp(-g.vx * .012, -.3, .3), roll); craft.update(); craftR.world.set(craft.world); for (let i = 1; i < 16; i += 4) craftR.world[i] *= -1; jets.forEach(j => j.mat.uniforms.uL.value = 1.5 + kick * .9 + g.kickCam * 3.5);
   ghosts.forEach((o, i) => { const e = g.ech[i], ok = e && !e.dead && g.b > e.born; o.m.visible = o.t.visible = !!ok; if (!ok) return; const L = lead(e), x = ex(e), x2 = ex(e, .12); o.m.position.set(x, .5, -L); o.m.rotation.z = clamp((x2 - x) * .5, -.7, .7); o.m.scale.setScalar(1.05); const a = o.t.geo.a.position; for (let k = 0; k < TN; k++) { const off = k * .055, z = -(L - 2.2 - off * U), q = ex(e, off); a.setXYZ(k * 2, q, .05, z); a.setXYZ(k * 2 + 1, q, 1.2, z); } a.dirty = true; o.t.mat.uniforms.uF.value = clamp((g.b - e.born) / 3, 0, 1); });
   seam.visible = !!cc && cc.p < 2 && g.wave > 0; if (cc) { seam.position.z = -(cc.a - g.D); seam.mat.uniforms.uA.value = g.wave; }
   // camera
   const tall = clamp(1.2 - cam.aspect, 0, .8), sh = g.shake * .28, n = k => Math.sin(t * 47 * k) * sh, dq = Math.min(1, g.dead * .7);
   cam.fov = 62 + tall * 16 + g.kickCam * 15 + kick * .8 - (g.slow ? 5 : 0); cam.position.set(g.x * .8 + n(1.1), 4.1 + n(1.37) + dq * 3 + (mode === 'title' ? -.4 + Math.sin(t * .3) * .6 : 0), 9.6 - g.kickCam * 1.6 + dq * 4 + (mode === 'title' ? 1.5 : 0));
-  if (mode === 'title') cam.position.x += Math.sin(t * .23) * 3.4; { const p = ZONES[(mode === 'title' ? pick : g.zone) % 5].p; for (let i = 0; i < 3; i++) { const q = comp.uniforms['uP' + i].value; q.x += (p[i * 3] - q.x) * .06; q.y += (p[i * 3 + 1] - q.y) * .06; q.z += (p[i * 3 + 2] - q.z) * .06; } }
+  if (mode === 'title') cam.position.x += Math.sin(t * .23) * 3.4; { const p = ZONES[mode === 'title' ? (pick === 5 ? (t / 3 | 0) % 6 : pick) : g.zone === 5 ? g.look : g.zone].p; for (let i = 0; i < 3; i++) { const q = comp.uniforms['uP' + i].value; q.x += (p[i * 3] - q.x) * .06; q.y += (p[i * 3 + 1] - q.y) * .06; q.z += (p[i * 3 + 2] - q.z) * .06; } }
   bay += ((sheet === 'hangar' ? 1 : 0) - bay) * .12; if (bay > .002) { const a = t * .35, c = cam.position; c.x = lerp(c.x, g.x + Math.sin(a) * 6 + 2, bay); c.y = lerp(c.y, 3.1, bay); c.z = lerp(c.z, 8.6, bay); cam.fov = lerp(cam.fov, 46, bay); }
-  cam.up.set(Math.sin(-g.vx * .0032 + n(.8) * .06), 1, 0); cam.look(lerp(g.x * .55, g.x, bay), lerp(4.6 + tall * 1.2 - (mode === 'title' ? 5.5 * tall : 0), -.9, bay), lerp(-30, 0, bay));
+  tilt += ((g.roll || 0) - tilt) * .07; { const a = -g.vx * .0032 + n(.8) * .06 + tilt; cam.up.set(Math.sin(a), Math.cos(a), 0); }
+  u.uEye.value += ((mode === 'title' ? 0 : g.eye) - u.uEye.value) * .06; { const q = comp.uniforms.uFx.value, w = mode === 'title' ? NOFX : FX; q.x = w.x; q.w = w.w; q.y += (w.y - q.y) * .08; q.z += (w.z - q.z) * .05; } cam.look(lerp(g.x * .55, g.x, bay), lerp(4.6 + tall * 1.2 - (mode === 'title' ? 5.5 * tall : 0), -.9, bay), lerp(-30, 0, bay));
   // screen-space lens for your own black hole
   const uL = comp.uniforms.uL.value; if (ho) { const [lx, ly] = cam.project(0, HY, -HR); uL.set(lx * .5 + .5, ly * .5 + .5, .072 * ho.s, 0); } else uL.z = 0;
   const c = comp.uniforms; c.uCh.value = .012 + kick * .006 + g.kickCam * .07 + g.hit * .09; c.uSp.value = g.dead ? 0 : .035 + g.kickCam * .16 + (ho ? .04 : 0); c.uFl.value = g.flash * .8; c.uDark.value = g.dead ? Math.min(.75, g.dead * .8) : 0; c.uWave.value = g.wave;
@@ -256,7 +261,7 @@ const prog = (m, live) => { const now = live ? tally()[m.k] : 0; return m.one ? 
 
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 let paused = false, isDaily = false;
-const show = id => { for (const i of ['title', 'over', 'hangar', 'missions', 'settings']) $(i).hidden = i !== id; sheet = ['hangar', 'missions', 'settings'].includes(id) ? id : ''; };
+const show = id => { for (const i of ['title', 'over', 'hangar', 'missions', 'settings', 'warn']) $(i).hidden = i !== id; sheet = ['hangar', 'missions', 'settings'].includes(id) ? id : ''; };
 function go(daily) { if (daily !== undefined) isDaily = daily; const seed = isDaily ? today().split('-').reduce((a, b) => a * 419 + +b, 7) : 0;
   save.ship = save.own.includes(save.ship) ? save.ship : 0; wear(save.ship); reset(false, isDaily ? 0 : pick, seed); G.said = new Set(); mode = 'play'; bits.length = 0; hudK = ''; stepI = 0; paused = false; M.sfx.reset(); show(''); $('hud').hidden = false; $('msg').className = ''; msgT = 0; held = '';
   if (save.cutOk) flashMsg(isDaily ? 'Daily run' : ZONES[G.zone].n, 1.5); }
@@ -268,9 +273,15 @@ function end() { mode = 'over'; M.sfx.reset(); const s = Math.floor(G.score), t 
   let rec; if (G.daily) { if (save.day !== today()) { save.day = today(); save.dayBest = 0; } rec = s > save.dayBest; if (rec) save.dayBest = s; } else { rec = s > save.best; if (rec) save.best = s; } store();
   panel(G.why, nf(s), (rec ? 'New best. ' : 'Best ' + nf(G.daily ? save.dayBest : save.best) + '. ') + '+' + nf(got) + ' light.' + (lines.length ? '\nMission done: ' + lines.join(', ') : ''), 'Ride again'); }
 function panel(h, s, b, a) { $('oh').textContent = h; $('os').textContent = s; $('ob').textContent = b; $('again').textContent = a; $('share').hidden = a !== 'Ride again'; $('hud').hidden = true; show('over'); $('msg').className = ''; }
+// the last stage
+function chaos() { const g = G; return director({ G: g, save, fx: g.auto ? new T.Vector4() : FX, toast: g.auto ? () => {} : toast, flash: g.auto ? () => {} : flashMsg, buzz, pause, sfx: (n, v) => { if (!g.auto) M.sfx.any(n, v); },
+  mine: o => g.haz.push({ k: o.ball ? 'b' : 'm', w: 1.5, h: 1.6, z: .8, s: rnd(), hot: 1, ...o, d: g.D + o.r, r: undefined }),
+  rain: () => { for (let i = 0; i < 6; i++) g.coins.push({ d: g.D + 170 + i * 3.6, x: Math.sin(g.b * .8 + i * .16) * 5.4, s: rnd() }); },
+  crowd: () => { const r = Array.from(g.rec); g.ech = [0, 1, 2].map(i => ({ rec: r.map((x, k) => clamp(x + Math.sin(k * .05 + i * 2) * 4, -6.5, 6.5)), i, born: g.b, soft: 0 })); } }); }
+let after = null; function warn(f) { after = f || null; if (!f) paused = true; $('hud').hidden = true; show('warn'); M.sfx.any('whisper', .8); }
 function pause() { if (mode !== 'play' || paused || G.dead) return; paused = true; M.sfx.engine(0, 1, 0); panel('Paused', nf(G.score), active().map(m => m.t + ' (' + nf(Math.min(m.n, prog(m, true))) + '/' + nf(m.n) + ')').join('\n'), 'Keep riding'); }
-function menu() { mode = 'title'; paused = false; reset(true); G.menu = 1; G.gen = 0; stepI = 0; wear(save.ship); show('title'); $('hud').hidden = true; label(); }
-function label() { pick = clamp(pick, 0, save.reach); $('zn').textContent = ZONES[pick].n; $('zs').textContent = save.best ? 'Best ' + nf(save.best) : 'Zone 1 of 5'; if (save.best && save.reach < 4 && pick === save.reach) $('zs').textContent += '. Beat its Warden to go further'; $('zl').disabled = !pick; $('zr').disabled = pick >= save.reach; }
+function menu() { G?.c?.stop(); mode = 'title'; paused = false; reset(true); G.menu = 1; G.gen = 0; stepI = 0; wear(save.ship); show('title'); $('hud').hidden = true; label(); }
+function label() { pick = clamp(pick, 0, save.reach); $('zn').textContent = ZONES[pick].n; $('zs').textContent = save.best ? 'Best ' + nf(save.best) : 'Zone 1'; if (save.best && save.reach < 5 && pick === save.reach) $('zs').textContent += '. Beat its Warden to go further'; $('zl').disabled = !pick; $('zr').disabled = pick >= save.reach; }
 let look = save.ship; function bayUI() { const s = SHIPS[look], own = save.own.includes(look); wear(look); $('sn').textContent = s.n; $('sd').textContent = s.d; $('sl').disabled = !look; $('sr').disabled = look === SHIPS.length - 1; const b = $('take'); b.disabled = !own && save.light < s.c; b.textContent = own ? (save.ship === look ? 'Selected' : 'Select') : b.disabled ? nf(s.c - save.light) + ' more light' : 'Unlock for ' + nf(s.c); bank(); }
 const bank = () => document.querySelectorAll('.bank').forEach(e => e.textContent = nf(save.light) + ' light');
 function openSheet(id) { show(id); bank(); if (id === 'hangar') { look = save.ship; bayUI(); }
@@ -278,9 +289,12 @@ function openSheet(id) { show(id); bank(); if (id === 'hangar') { look = save.sh
   if (id === 'settings') opts(); }
 function opts() { const o = $('opts'); o.textContent = ''; const row = (n, v, f) => { const b = document.createElement('button'), s = document.createElement('b'); b.textContent = n; s.textContent = v; b.append(s); b.onclick = () => { f(); store(); M.sfx.tap(); opts(); }; o.append(b); };
   row('Sound', save.mute ? 'Off' : 'On', () => { save.mute = !save.mute; M.setMute(save.mute); }); row('Music', save.quiet ? 'Off' : 'On', () => { save.quiet = !save.quiet; }); row('Soundtrack', save.track ? M.TRACKS[save.track] : 'Changes by zone', () => { save.track = (save.track + 1) % 7; }); if (navigator.vibrate) row('Vibration', save.still ? 'Off' : 'On', () => { save.still = !save.still; });
+  if (save.reach === 5) row('Jump scares', save.scare ? 'On' : 'Off', () => { save.scare = !save.scare; });
   row('Steering', { .75: 'Slow', 1: 'Normal', 1.35: 'Fast' }[save.sens], () => { save.sens = { .75: 1, 1: 1.35, 1.35: .75 }[save.sens]; }); row('Graphics', ['Auto', 'Battery saver', 'Maximum'][save.gfx], () => { save.gfx = (save.gfx + 1) % 3; fit(); }); }
 const tap = (id, f) => { $(id).onclick = () => { M.wake(); M.sfx.tap(); f(); }; };
-tap('ride', () => go(false)); tap('daily', () => go(true)); tap('zl', () => { pick--; label(); }); tap('zr', () => { pick++; label(); }); tap('sl', () => { look--; bayUI(); }); tap('sr', () => { look++; bayUI(); });
+for (const [id, v] of [['wy', true], ['wn', false]]) tap(id, () => { save.scare = v; store(); show(''); if (after) after(); else { paused = false; $('hud').hidden = false; } });
+let taps = 0; document.querySelector('h1').onclick = () => { M.wake(); if (++taps === 7 && save.reach < 5) { save.reach = pick = 5; store(); label(); toast('You found the last stage'); M.sfx.any('laugh', 1); } };
+tap('ride', () => pick === 5 && save.scare === null ? warn(() => go(false)) : go(false)); tap('daily', () => go(true)); tap('zl', () => { pick--; label(); }); tap('zr', () => { pick++; label(); }); tap('sl', () => { look--; bayUI(); }); tap('sr', () => { look++; bayUI(); });
 tap('take', () => { if (!save.own.includes(look)) { save.light -= SHIPS[look].c; save.own.push(look); M.sfx.full(); } save.ship = look; store(); bayUI(); }); tap('quit', menu); tap('again', () => { if (paused) { paused = false; show(''); $('hud').hidden = false; } else go(); });
 document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { M.wake(); M.sfx.tap(); openSheet(b.dataset.s); }); document.querySelectorAll('.back').forEach(b => b.onclick = () => { M.sfx.tap(); wear(save.ship); show('title'); label(); });
 tap('share', async () => { const text = `I scored ${nf(G.score)} in Sever${G.daily ? ', daily run ' + today() : ''}. Beat it.`, url = location.href.split('#')[0]; try { if (navigator.share) await navigator.share({ title: 'Sever', text, url }); else { await navigator.clipboard.writeText(text + ' ' + url); $('share').textContent = 'Copied'; setTimeout(() => $('share').textContent = 'Share', 1500); } } catch (e) {} });
@@ -289,7 +303,7 @@ let pid = null, px = 0, tr = [], lock = 0;
 cv.addEventListener('pointerdown', e => { e.preventDefault(); M.wake(); pid = e.pointerId; px = e.clientX; tr = [[e.timeStamp, e.clientX, e.clientY]]; lock = 0; });
 addEventListener('pointermove', e => { if (e.pointerId !== pid || mode !== 'play' || paused) return; for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) tr.push([q.timeStamp, q.clientX, q.clientY]); const n = e.timeStamp; while (tr.length > 2 && n - tr[0][0] > 130) tr.shift();
   const dx = e.clientX - px; px = e.clientX; const vx = e.clientX - tr[0][1], vy = e.clientY - tr[0][2], flick = Math.abs(vy) > 22 && Math.abs(vy) > Math.abs(vx) * 1.3;
-  if (!flick) G.tx = clamp(G.tx + dx * 16.5 * save.sens / Math.min(W, 520), -6.9, 6.9);
+  if (!flick) G.tx = clamp(G.tx + dx * (G.rev ? -1 : 1) * (Math.cos(tilt) < 0 ? -1 : 1) * 16.5 * save.sens / Math.min(W, 520), -6.9, 6.9);
   if (flick && Math.abs(vy) > 38 && n > lock) { lock = n + 260; tr = [[n, e.clientX, e.clientY]]; if (vy < 0) cut(); else if (!hole() && !G.hole) M.sfx.no(), flashMsg('Black hole not charged', .6); } });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerId === pid) pid = null; });
 for (const n of ['pointerup', 'touchend', 'click']) addEventListener(n, M.wake);
@@ -297,7 +311,7 @@ for (const n of ['contextmenu', 'gesturestart']) document.addEventListener(n, e 
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); M.ac?.suspend(); } else M.ac?.resume(); }); addEventListener('resize', () => fit());
 
 const boss0 = () => G.boss.b0 ||= Math.ceil(G.b / 4) * 16;
-let stepI = 0; function pump() { if (!M.ac || M.ac.state !== 'running' || paused) return; const r = G.bpm / 60 * G.ts, now = M.ac.currentTime; if (stepI / 4 < G.b - .5 || stepI / 4 > G.b + 2) stepI = Math.ceil(G.b * 4); while (stepI / 4 < G.b + .12 * r) { if (!save.quiet) { const own = save.track > 0 && save.track < 7, menuOn = mode !== 'play', boss = G.boss && !G.boss.dead; M.step(menuOn ? stepI : stepI - (boss ? boss0() : G.zb * 4), Math.max(now, now + (stepI / 4 - G.b) / r), { track: menuOn ? 0 : own ? save.track : boss ? 6 : 1 + G.zone % 5, s: 15 / G.bpm, calm: !menuOn && (G.b < 8 && !save.cutOk || G.slow) }); }; stepI++; } }
+let stepI = 0; function pump() { if (!M.ac || M.ac.state !== 'running' || paused) return; const r = G.bpm / 60 * G.ts, now = M.ac.currentTime; if (stepI / 4 < G.b - .5 || stepI / 4 > G.b + 2) stepI = Math.ceil(G.b * 4); while (stepI / 4 < G.b + .12 * r) { if (!save.quiet) { const own = save.track > 0 && save.track < 7, menuOn = mode !== 'play', boss = G.boss && !G.boss.dead; M.step(menuOn ? stepI : stepI - (boss ? boss0() : G.zb * 4), Math.max(now, now + (stepI / 4 - G.b) / r), { track: menuOn ? 0 : own ? save.track : G.zone === 5 ? G.trk : boss ? 6 : 1 + G.zone, s: 15 / G.bpm, calm: !menuOn && (G.b < 8 && !save.cutOk || G.slow) }); }; stepI++; } }
 let last = 0, fr = 0, loaded = false, slowN = 0, avg = 16;
 function tick(ms) { requestAnimationFrame(tick); const raw = ms - last, d = Math.min(.05, raw / 1000); last = ms; if (window.HOLD || document.hidden) return;
   if (!paused) { update(d); if (mode === 'play' && G.dead > 1.7) end(); hud(d); pump(); if (++fr % 4 === 0) M.sfx.engine(mode === 'play' && !G.dead ? 1 : 0, G.bpm / 126 * G.ts + G.kickCam, G.vx); draw(); }
@@ -306,5 +320,5 @@ M.setMute(save.mute); fit(); menu();
 if (!(matchMedia('(any-pointer:coarse)').matches || navigator.maxTouchPoints > 0)) { $('title').hidden = true; $('desk').hidden = false; $('url').textContent = location.href; }
 M.render();
 if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === '127.0.0.1') navigator.serviceWorker?.register('sw.js').catch(() => {});
-window.S = { menu, openSheet, wear, get G() { return G; }, update, draw, reset, cut, hole, go, end, bits, M, save, set mode(m) { mode = m; } };
+window.S = { FX, warn, menu, openSheet, wear, get G() { return G; }, update, draw, reset, cut, hole, go, end, bits, M, save, set mode(m) { mode = m; } };
 requestAnimationFrame(tick);
