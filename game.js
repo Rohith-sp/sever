@@ -1,7 +1,7 @@
 import * as T from './gl.js';
 import * as X from './shaders.js';
 import * as M from './music.js';
-import { ZONES, MODES, SHIPS, MISSIONS, WHY } from './data.js';
+import { MULTIPLAYER, ZONES, MODES, SHIPS, MISSIONS, WHY } from './data.js';
 import { director } from './chaos.js';
 
 /* Sever
@@ -340,7 +340,7 @@ const tap = (id, f) => { $(id).onclick = () => { M.wake(); M.sfx.tap(); f(); }; 
 for (const [id, v] of [['wy', true], ['wn', false]]) tap(id, () => { save.scare = v; store(); show(''); if (after) after(); else { paused = false; $('hud').hidden = false; } });
 [...$('modes').children].forEach((b, i) => b.onclick = () => { M.wake(); M.sfx.tap(); save.mode = i; store(); label(); });
 // ---- playing a friend: this code loads only when someone opens it ----
-let duel = null, invite = ''; { const h = location.hash.slice(1); if (/^[2-9A-Z]{6}$/.test(h)) { invite = h; history.replaceState(null, '', location.pathname); } }
+let duel = null, invite = ''; if (!MULTIPLAYER) { $('versus').disabled = true; $('versus').textContent = 'Play a friend (coming soon)'; } else { const h = location.hash.slice(1); if (/^[2-9A-Z]{6}$/.test(h)) { invite = h; history.replaceState(null, '', location.pathname); } }
 function dropSlab(s) { // four beats of someone else's road, spliced into mine
   if (G.cut || G.cityCut || G.hole) return false; let d0 = Math.ceil(G.D / U + 8) * U; for (const g of G.gaps) if (d0 > g.a - U && d0 < g.b + U) d0 = Math.ceil(g.b / U + 1) * U;
   for (const l of [G.haz, G.coins]) for (const o of l) if (o.d >= d0) o.d += C; for (const g of G.gaps) if (g.a >= d0) { g.a += C; g.b += C; } G.gen += 4;
@@ -354,7 +354,7 @@ const warApi = {
   away() { if (!G.dead) { G.inv = 0; G.hull = 1; hurt('away'); } },
   async share(code) { const url = location.origin + location.pathname + '#' + code, text = 'Race me in Sever. Room code: ' + code; try { if (navigator.share) await navigator.share({ title: 'Sever', text, url }); else { await navigator.clipboard.writeText(url); toast('Link copied'); } } catch (e) {} },
 };
-async function versus() { try { duel ||= (await import('./war.js')).slabWar(warApi); const c = invite; invite = ''; if (c) duel.join(c); else duel.home(); } catch (e) { toast('Couldn’t load. Check your internet.'); } }
+async function versus() { if (!MULTIPLAYER) return; try { duel ||= (await import('./war.js')).slabWar(warApi); const c = invite; invite = ''; if (c) duel.join(c); else duel.home(); } catch (e) { toast('Couldn’t load. Check your internet.'); } }
 let taps = 0; document.querySelector('h1').onclick = () => { M.wake(); if (++taps === 7 && save.reach < 5) { save.reach = pick = 5; store(); label(); toast('You found the last stage'); M.sfx.any('laugh', 1); } };
 tap('versus', versus); tap('ride', () => !save.tut ? teach() : pick === 5 && save.scare === null ? warn(() => go(false)) : go(false)); tap('daily', () => go(true)); tap('zl', () => { pick--; label(); }); tap('zr', () => { pick++; label(); }); tap('sl', () => { look--; bayUI(); }); tap('sr', () => { look++; bayUI(); });
 tap('take', () => { if (!save.own.includes(look)) { save.light -= SHIPS[look].c; save.own.push(look); M.sfx.full(); } save.ship = look; store(); bayUI(); }); tap('quit', menu); tap('again', () => { if (paused) { paused = false; show(''); $('hud').hidden = false; } else go(); });

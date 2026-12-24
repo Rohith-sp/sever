@@ -7,6 +7,9 @@ export const ZONES = [
   { n: 'Event Horizon', r: 'Time stops at the horizon. Stop it three times.', h: 'Pause {n} times in this zone.', q: [3, 3, 5], x: 'A clock that stops five times isn’t broken. It’s an invitation.', p: [.85, .2, .2, .35, .5, .3, .9, .2, .6], tip: 'Everything at once' },
   { n: 'Anything', r: 'The loneliest number here is the one counting you. Poke it.', h: 'Tap or click your score {n} times.', q: [7, 7, 7], p: [.55, .1, .45, .1, .8, .25, .75, .15, .4], tip: 'Good luck' },
 ];
+// Slab War is finished but locked. To release it: set this to true, add 'war.js' and 'net.js' to FILES in sw.js,
+// and add wss://0.peerjs.com to connect-src in index.html.
+export const MULTIPLAYER = false;
 // what each mode changes. Anything ignores all of this.
 export const MODES = [
   { n: 'Easy', d: 'Slower, wider doors, one extra hull', bpm: 0, dense: .3, fill: .74, door: 1, sway: 1.2, gap: 1, ghosts: 1, boss: 2, shot: 3, hull: 1, cut: .7, pts: 1, light: 1 },
