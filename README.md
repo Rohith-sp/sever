@@ -30,7 +30,15 @@ A short playable tutorial covers all of this the first time you open the game.
 
 ![The five zones: Ember Ring, Cold Quarter, Acid Works, Red Shift and Event Horizon](docs/zones.jpg)
 
-Five zones, each with a new hazard and a Warden at the end. There are five ships with different trade-offs, 21 missions, and a daily run that gives everyone the same course. When you crash, the game tells you what hit you and how to avoid it.
+Five zones, each with a new hazard and a Warden at the end. Every zone can be played on three modes:
+
+| Mode | Speed and walls | Warden | Riddle | Score |
+|---|---|---|---|---|
+| **Easy** | Slower, wider doors, one extra hull | 2 cuts | Comes with the hint | x1 |
+| **Medium** | As intended | 3 cuts | Hint after three crashes | x1.5 |
+| **Hard** | Fast and packed | 4 cuts, fires constantly | A harder riddle, no hints | x2 |
+
+There are five ships with different trade-offs, 23 missions, and a daily run that gives everyone the same course. When you crash, the game tells you what hit you and how to avoid it.
 
 ![The menu, the hangar, and a Warden](docs/screens.jpg)
 
@@ -47,13 +55,13 @@ Solve its riddle in play and you skip straight to the next zone.
 | Event Horizon | Time stops at the horizon. Stop it three times. |
 | Anything | The loneliest number here is the one counting you. Poke it. |
 
-Stuck? After three crashes in a zone, the game gives you a hint.
+These are the Easy and Medium riddles. Hard has its own.
 
 ## The last stage
 
 ![Lights out, fish eye, bad tape, credits and a sideways road](docs/anything.jpg)
 
-First comes a teaser of about 12 seconds that shows you 5% of it. Then comes **Anything**, which never ends. It uses every hazard, colour and track from before, plus 43 events that stack on top of each other the longer you last. It also makes up rules as it goes, with random numbers and names like *Haunted homework*.
+First comes a teaser of about 12 seconds that shows you 5% of it. Then comes **Anything**, which has no modes and never ends. It starts calm and keeps climbing. It uses every hazard, colour and track from before, plus 43 events that stack on top of each other the longer you last. It also makes up rules as it goes, with random numbers and names like *Haunted homework*.
 
 The monster voices are synthesised and the jump-scare faces are drawn by code, so no two are the same. You can turn jump scares off.
 

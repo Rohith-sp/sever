@@ -76,3 +76,5 @@ nav{display:flex;width:100%;justify-content:space-between}nav button{min-height:
 #tut{pointer-events:none}#tut button{pointer-events:auto}#tut:not([hidden])~#msg{top:54%}#tut:not([hidden])~#toast{top:auto;bottom:calc(84px + env(safe-area-inset-bottom))}
 .pop b{margin-bottom:8px}.pop p{margin-top:0}
 @media (max-height:620px){#settings #opts button{min-height:44px;font-size:21px}#settings .fine{font-size:17px;margin:0}#settings .go{min-height:46px}#ml li{padding:8px 0}}
+#modes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%}#modes button{min-height:46px;font-size:23px;background:#05070d99;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}#modes button[aria-pressed=true]{background:#ffcf9e;color:#05070d;font-weight:800}
+#zq{min-height:2.5em;margin:0}@media (max-height:620px){#menu{gap:7px}#modes button{min-height:40px;font-size:20px}#zq{font-size:16px}#zn{font-size:29px}#ride{min-height:50px}nav button{min-height:44px}}

@@ -1,11 +1,17 @@
 // Zones, ships and missions. Colours are a 3x3 grade applied to the whole picture, so a zone costs no extra art.
 export const ZONES = [
-  { n: 'Ember Ring', r: 'Fire starves when no hand feeds it.', h: 'Let go of the controls for 8 beats.', p: [1, 0, 0, 0, 1, 0, 0, 0, 1] },
-  { n: 'Cold Quarter', r: 'Knock three times on a door with nothing behind it.', h: 'Try to open a black hole three times while the bar isn’t full.', p: [.1, .15, .75, .25, .75, .2, .95, .25, .1], tip: 'Hammers drop on the beat' },
-  { n: 'Acid Works', r: 'Acid spares whoever walks the very edge.', h: 'Hug the side rail for 8 beats in total.', p: [.2, .6, .08, .78, .16, .04, .05, .09, .75], tip: 'The walls are moving' },
-  { n: 'Red Shift', r: 'Things running away look red. Let every light run.', h: 'Skip 20 lights in a row.', p: [1.1, .1, .1, 0, .35, .15, .12, .1, .75], tip: 'Doors slide as you reach them' },
-  { n: 'Event Horizon', r: 'Time stops at the horizon. Stop it three times.', h: 'Pause three times in this zone.', p: [.85, .2, .2, .35, .5, .3, .9, .2, .6], tip: 'Everything at once' },
-  { n: 'Anything', r: 'The loneliest number here is the one counting you. Poke it.', h: 'Tap or click your score seven times.', p: [.55, .1, .45, .1, .8, .25, .75, .15, .4], tip: 'Good luck' },
+  { n: 'Ember Ring', r: 'Fire starves when no hand feeds it.', h: 'Let go of the controls for {n} beats.', q: [5, 8, 14], x: 'You know how to kill a campfire. Do that to your ship, for longer than feels safe.', p: [1, 0, 0, 0, 1, 0, 0, 0, 1] },
+  { n: 'Cold Quarter', r: 'Knock three times on a door with nothing behind it.', h: 'Try to open a black hole {n} times while the bar isn’t full.', q: [3, 3, 5], x: 'The cold is hard of hearing. Knock on nothing, once for every finger on a hand.', p: [.1, .15, .75, .25, .75, .2, .95, .25, .1], tip: 'Hammers drop on the beat' },
+  { n: 'Acid Works', r: 'Acid spares whoever walks the very edge.', h: 'Hug the side rail for {n} beats in total.', q: [5, 8, 14], x: 'The gutter is the only clean place in this town. Move in.', p: [.2, .6, .08, .78, .16, .04, .05, .09, .75], tip: 'The walls are moving' },
+  { n: 'Red Shift', r: 'Things running away look red. Let every light run.', h: 'Skip {n} lights in a row.', q: [12, 20, 30], x: 'Greed glows. Turn it down thirty times without a slip.', p: [1.1, .1, .1, 0, .35, .15, .12, .1, .75], tip: 'Doors slide as you reach them' },
+  { n: 'Event Horizon', r: 'Time stops at the horizon. Stop it three times.', h: 'Pause {n} times in this zone.', q: [3, 3, 5], x: 'A clock that stops five times isn’t broken. It’s an invitation.', p: [.85, .2, .2, .35, .5, .3, .9, .2, .6], tip: 'Everything at once' },
+  { n: 'Anything', r: 'The loneliest number here is the one counting you. Poke it.', h: 'Tap or click your score {n} times.', q: [7, 7, 7], p: [.55, .1, .45, .1, .8, .25, .75, .15, .4], tip: 'Good luck' },
+];
+// what each mode changes. Anything ignores all of this.
+export const MODES = [
+  { n: 'Easy', d: 'Slower, wider doors, one extra hull', bpm: 0, dense: .3, fill: .74, door: 1, sway: 1.2, gap: 1, ghosts: 1, boss: 2, shot: 3, hull: 1, cut: .7, pts: 1, light: 1 },
+  { n: 'Medium', d: 'As intended. Score x1.5', bpm: 12, dense: 1, fill: 1, door: 0, sway: 2, gap: 0, ghosts: 2, boss: 3, shot: 2, hull: 0, cut: 1, pts: 1.5, light: 1.25 },
+  { n: 'Hard', d: 'Fast, packed, no hints. Score x2', bpm: 24, dense: 1.35, fill: 1.12, door: 0, sway: 2.6, gap: 0, ghosts: 3, boss: 4, shot: 1, hull: 0, cut: 1, pts: 2, light: 1.5 },
 ];
 export const SHIPS = [
   { n: 'Needle', d: 'Balanced. Three hull, no surprises.', c: 0, s: {}, hull: 3, steer: 1, cut: 8, hole: 20 },
@@ -22,6 +28,7 @@ export const MISSIONS = [ // k: what is counted, n: how many, r: reward in light
   { t: 'Play 3 daily runs', k: 'daily', n: 3, r: 120 }, { t: 'Beat 3 Wardens', k: 'wardens', n: 3, r: 160 }, { t: 'Get 15 near misses in one run', k: 'near', n: 15, r: 140, one: 1 },
   { t: 'Score 80,000 in one run', k: 'score', n: 80000, r: 200, one: 1 }, { t: 'Beat 2 Wardens in one run', k: 'wardens', n: 2, r: 250, one: 1 }, { t: 'Finish 3 laps in a row without a hit', k: 'clean', n: 3, r: 300, one: 1 },
   { t: 'Reach Event Horizon', k: 'zone', n: 5, r: 400, one: 1 }, { t: 'Score 200,000 in one run', k: 'score', n: 200000, r: 500, one: 1 },
+  { t: 'Reach the last stage', k: 'zone', n: 6, r: 600, one: 1 }, { t: 'Beat a Warden on Hard', k: 'hard', n: 1, r: 200 }, { t: 'Beat 5 Wardens on Hard', k: 'hard', n: 5, r: 700 }, // new missions go at the end: saves store their positions
 ];
 
 // what ended the run, and what to do about it
