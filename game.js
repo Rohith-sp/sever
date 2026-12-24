@@ -9,9 +9,15 @@ import { director } from './chaos.js';
 const U = 22, C = U * 4, LOOP = 32, REC = 8, CITY = 360;
 const $ = i => document.getElementById(i), rnd = Math.random, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, k) => a + (b - a) * k;
 const ease = k => k * k * (3 - 2 * k), LANE = i => -5.8 + i * 2.9;
-const save = (() => { let d = { best: 0, echo: null, mute: false, cutOk: 0, holeOk: 0, light: 0, own: [0], ship: 0, reach: 0, count: {}, done: [], day: '', dayBest: 0, quiet: false, track: 0, scare: null, tut: 0, pre: 0, found: [], fails: {}, still: false, sens: 1, gfx: 0 }; try { Object.assign(d, JSON.parse(localStorage.sever || '{}')); } catch (e) {} return d; })();
+const save = (() => { let d = { best: 0, echo: null, mute: false, cutOk: 0, holeOk: 0, light: 0, own: [0], ship: 0, reach: 0, count: {}, done: [], day: '', dayBest: 0, quiet: false, track: 0, scare: null, tut: 0, pre: 0, found: [], fails: {}, still: false, hard: false, sens: 1, gfx: 0 }; try { Object.assign(d, JSON.parse(localStorage.sever || '{}')); } catch (e) {} return d; })();
 const store = () => { try { localStorage.sever = JSON.stringify(save); } catch (e) {} };
-const buzz = p => { if (!save.still && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
+// Haptics. A phone plays one pattern at a time and a new one cancels the last, so small ticks (`soft`) wait for big hits to finish.
+let buzzEnd = 0;
+const buzz = (p, soft) => {
+  if (save.still || !navigator.vibrate) return; const now = performance.now(); if (soft && now < buzzEnd) return;
+  const k = save.hard ? 1.7 : 1, q = [].concat(p).map((v, i) => i % 2 ? v : Math.round(v * k)); buzzEnd = now + q.reduce((a, b) => a + b, 0) + (soft ? 0 : 60); try { navigator.vibrate(q); } catch (e) {}
+};
+const HAP = { roar: [220, 40, 180, 40, 120], roar2: [60, 50, 60, 50, 60, 50, 300], shriek: [30, 20, 30, 20, 30, 20, 160], scream: [260, 30, 200], laugh: [50, 90, 50, 90, 50, 90, 50, 90, 120], whisper: [12, 90, 12, 60, 12, 120, 20], horn: [70, 60, 70, 60, 220], glitch: [15, 20, 40, 15, 10, 30, 60], ding: [20, 50, 20], full: [20, 30, 20, 30, 60] };
 
 /* ================= simulation ================= */
 let G, mode = 'title';
@@ -30,10 +36,30 @@ function genBar() {
   const rnd = gr, n = G.gen / 4, zq = G.pre ? 0 : (G.gen - G.zb) / 32, Z = G.pre ? 1 : G.zone, L = Z + Math.max(0, zq), quiet = zq > 1.85 && !(G.boss && G.boss.dead), at = b => (G.gen + b) * U;
   const block = (b, i, o) => G.haz.push({ k: 'b', d: at(b), x: LANE(i), w: 2.5, h: 2.6 + rnd() * 2.6, z: 1.6, s: rnd(), ...o });
   const walk = m => { G.lane = clamp(G.lane + (rnd() * (2 * m + 1) | 0) - m, 0, 4); return G.lane; };
-  const coins = (a, b, la, lb) => { for (let i = 0; i < 4; i++) { const k = i / 4; G.coins.push({ d: at(lerp(a, b, k)), x: LANE(la) + (LANE(lb) - LANE(la)) * ease(k), s: rnd() }); } };
+  // lights come in shapes. Each one starts and ends on the safe lane, so following it never leads into a wall; none repeats twice running
+  const lit = (b, x) => G.coins.push({ d: at(b), x: Math.abs(x) > 6.3 ? Math.sign(x) * (12.6 - Math.abs(x)) : x, s: rnd() }), fresh = n => { let k; do k = rnd() * n | 0; while (k === G.shape); return G.shape = k; };
+  const coins = (a, b, la, lb) => {
+    const w = b - a, mid = LANE(la) + LANE(lb), side = Math.abs(mid) > 4 ? -Math.sign(mid) : rnd() < .5 ? 1 : -1, P = k => LANE(la) + (LANE(lb) - LANE(la)) * ease(k), put = (k, off = 0) => lit(a + w * k, P(k) + off), hump = k => Math.sin(k * Math.PI), wave = k => Math.sin(k * 2 * Math.PI);
+    if (w < 1.5) { if (rnd() < .75) for (const k of [.25, .5, .75]) put(k, hump(k) * side * 1.1); return; }
+    const A = 2.6 + rnd() * 1.6; switch (fresh(7)) {
+      case 0: for (let i = 1; i < 7; i++) put(i / 7, hump(i / 7) * side * A); break;                                        // bow
+      case 1: for (let i = 1; i < 7; i++) put(i / 7, hump(i / 7) * (i % 2 ? 1.7 : -1.7)); break;                            // zigzag
+      case 2: for (let i = 1; i < 8; i++) put(i / 8, wave(i / 8) * side * A * .85); break;                                  // S-bend
+      case 3: for (let i = 1; i < 6; i++) for (const q of [1, -1]) if (i !== 3 || q > 0) put(i / 6, wave(i / 6) * q * 2.1); break; // two strands crossing
+      case 4: for (const [k, o] of [[.36, 0], [.5, -1.5], [.5, 0], [.5, 1.5], [.64, 0]]) put(k, o); break;                  // diamond
+      case 5: for (const [k, o] of [[.3, -2.9], [.3, 2.9], [.43, -1.5], [.43, 1.5], [.56, 0], [.7, 0]]) put(k, o); break;   // arrow
+    }                                                                                                                       // and sometimes nothing at all
+  };
+  const figure = () => { const q = rnd() * 6.28, side = rnd() < .5 ? 1 : -1; switch (fresh(5)) {                            // open road: bigger figures, four beats long
+    case 0: for (let i = 0; i < 14; i++) lit(i / 3.6, Math.sin(q + i * .5) * 5.4); break;                                   // slalom
+    case 1: for (let i = 0; i < 12; i++) { const t = i / 12 * 6.283; lit(1.9 + Math.cos(t) * 1.05, Math.sin(t) * 4.8); } break; // ring
+    case 2: for (let i = 0; i < 9; i++) for (const s of [1, -1]) lit(i / 2.3, s * Math.cos(i * .62) * 4.4); break;          // helix
+    case 3: for (let i = 0; i < 12; i++) lit(i / 3.1, side * (-5.8 + (i >> 1) * 2.3)); break;                               // staircase across the road
+    case 4: for (let r = 0; r < 3; r++) for (const [k, o] of [[0, 0], [.18, -1.4], [.18, 1.4], [.36, 0]]) lit(.3 + r * 1.25 + k, side * (r - 1) * 4 + o); break; // three diamonds
+  } };
   const calm = G.auto ? 1 : 2; if (G.menu || G.tut) { G.gen += 4; return; }
-  if (quiet) { coins(0, 2, G.lane, walk(2)); coins(2, 4, G.lane, walk(2)); if (n % 2) block(3, gr() * 5 | 0); }
-  else if (n < calm) { coins(2, 4, 2, 1); }
+  if (quiet) figure();
+  else if (n < calm) figure();
   else if (n - G.lastGap >= (L > 2 ? 2 : 3) && n >= calm + 1 && (n - G.lastGap >= 5 || rnd() < .55)) { G.lastGap = n; G.gaps.push({ a: at(1), b: at(2.5) }); }
   else {
     const r = rnd(), dense = L > .9 && rnd() < Math.min(.8, .2 + L * .12), mv = Z >= 2 && rnd() < .5, slide = Z >= 3 && rnd() < .55; let prev = G.lane;
@@ -57,7 +83,7 @@ const add2 = n => { G.score += n * mul(); }, mul = () => Math.min(5, 1 + (G.chai
 const bossIn = () => G.boss && !G.boss.dead && !G.boss.stun && G.boss.r > U * 1.3 && G.boss.r < U * 4.6;
 const ready = () => G.gaps.find(g => g.a - G.D > U * 1.02 && g.b - G.D < U * 4.98);
 function cut() {
-  if (G.dead || G.cityCut || G.cuts < 1) { if (G.cuts < 1 && !G.auto) { M.sfx.no(); flashMsg('No cuts left', .5); }; return false; }
+  if (G.dead || G.cityCut || G.cuts < 1) { if (G.cuts < 1 && !G.auto) { M.sfx.no(); buzz([25, 45, 25]); flashMsg('No cuts left', .5); }; return false; }
   G.cuts--; G.ncut++; const d0 = G.D + U, d1 = d0 + C; let n = 0;
   for (const h of G.haz) if (!h.dead && h.d >= d0 && h.d < d1 + U * .8) { smash(h, 34); n++; }
   G.coins = G.coins.filter(c => c.d < d0 || c.d >= d1);
@@ -83,15 +109,15 @@ function advance(how) {
   const was = G.zone, z = G.zone = Math.min(5, G.zone + 1); G.zb = Math.ceil(G.b / 4) * 4; G.q = {}; G.idle = 0; if (z === 5 && was < 5) { G.pre = 1; G.preAt = Math.floor(G.b); } if (!G.auto) { if (!G.daily) save.reach = Math.max(save.reach, G.zone); store(); flashMsg(how + '\n' + (G.pre ? '???' : ZONES[z].n), 2.4); if (z === 5 && save.scare === null) { store(); return warn(); } if (ZONES[z].tip && z < 5) setTimeout(() => toast(ZONES[z].tip), 2600); }
 }
 function warden(db) {
-  const w = G.boss; if (!w) { if (!G.menu && !G.tut && !G.pre && G.b - G.zb >= 64) { G.boss = { hp: 3 + (G.zone / 5 | 0), full: 3 + (G.zone / 5 | 0), r: 330, t: 0, shot: 0, a: 0 }; if (!G.auto) { M.sfx.hunt(); flashMsg('Warden', 1.6); } } return; }
+  const w = G.boss; if (!w) { if (!G.menu && !G.tut && !G.pre && G.b - G.zb >= 64) { G.boss = { hp: 3 + (G.zone / 5 | 0), full: 3 + (G.zone / 5 | 0), r: 330, t: 0, shot: 0, a: 0 }; if (!G.auto) { M.sfx.hunt(); buzz([90, 60, 90, 60, 260]); flashMsg('Warden', 1.6); } } return; }
   if (w.dead) { w.dead += db; w.r += db * 40; if (w.dead > 9) G.boss = null; return; }
   w.t += db; w.a += db * (w.stun ? 2.4 : .55); w.hurt = Math.max(0, (w.hurt || 0) - db); if (w.stun) { w.stun = Math.max(0, w.stun - db); if (!w.stun) w.t = 0; }
   const dive = !w.stun && w.t % 8 > 3.2, want = w.stun ? U * 11 : dive ? U * 3 : U * 6.6; w.r += (want - w.r) * Math.min(1, db * (dive ? 1.6 : 1.1)); w.y = lerp(w.y || 14, dive ? 7.5 : 11, Math.min(1, db));
   const s = Math.floor(w.t / (G.zone > 2 ? 1 : 2)); if (!w.stun && w.t > 3 && s !== w.shot) { w.shot = s; const n = 1 + (G.zone > 0 && s % 2) + (G.zone > 3); for (let i = 0; i < n; i++) G.haz.push({ k: 'm', d: G.D + w.r, x: clamp(G.x + (i ? (i % 2 ? 4.4 : -4.4) : 0), -6.4, 6.4), w: 1.5, h: 1.6, z: .8, s: rnd(), y: 1, up: 6, v: .75, hot: 1 }); if (!G.auto) M.sfx.slam(0); }
 }
 function hurt(why) {
-  if (G.inv > 0 || G.dead) return; if (!G.auto) toast((G.tut ? 'That was ' : '-1 hull: ') + WHY[why][2]); if (G.tut) { G.tut.hit++; G.inv = 1.6; G.hit = 1; G.shake = .8; M.sfx.hit(); buzz(90); return; } G.hits.push(why); G.hull--; G.chain = 0; G.clean = -1; G.inv = 2.2; G.hit = 1; G.shake = 1.2; if (!G.auto) { M.sfx.hit(); buzz(160); } burst(G.x, 1, 0, 16, 20, HOT, 1, .3);
-  if (G.hull <= 0) { G.dead = .001; G.c?.stop(); G.why = why; if (!G.auto) { msgT = 0; $('msg').className = ''; M.sfx.die(); } burst(G.x, 1, 0, 60, 34, HOT, 1, .5); burst(G.x, 1, 0, 30, 24, DARK, 0, .8); G.flash = 1; }
+  if (G.inv > 0 || G.dead) return; if (!G.auto) toast((G.tut ? 'That was ' : '-1 hull: ') + WHY[why][2]); if (G.tut) { G.tut.hit++; G.inv = 1.6; G.hit = 1; G.shake = .8; M.sfx.hit(); buzz(90); return; } G.hits.push(why); G.hull--; G.chain = 0; G.clean = -1; G.inv = 2.2; G.hit = 1; G.shake = 1.2; if (!G.auto) { M.sfx.hit(); buzz([170, 40, 70]); } burst(G.x, 1, 0, 16, 20, HOT, 1, .3);
+  if (G.hull <= 0) { G.dead = .001; if (!G.auto) buzz([320, 50, 140, 50, 80, 50, 40]); G.c?.stop(); G.why = why; if (!G.auto) { msgT = 0; $('msg').className = ''; M.sfx.die(); } burst(G.x, 1, 0, 60, 34, HOT, 1, .5); burst(G.x, 1, 0, 30, 24, DARK, 0, .8); G.flash = 1; }
 }
 const lead = e => { const want = U * (2.3 + e.i * .85), k = clamp((G.b - e.born) / 3, 0, 1); return lerp(320, want, 1 - (1 - k) ** 3); };
 const ex = (e, off = 0) => { const p = ((G.b - off) % LOOP + LOOP) % LOOP * REC, i = p | 0; return lerp(e.rec[i], e.rec[(i + 1) % (LOOP * REC)], p - i) || 0; };
@@ -105,6 +131,14 @@ function pilot(dt) {                    // plays the title screen, and the test 
 }
 // where a moving wall will be `k` beats from now
 const spot = (o, k) => o.mv ? clamp(o.x0 + Math.sin((G.b + k) * Math.PI / 4) * 2 * o.ph, -6.9, 6.9) : o.x0 + o.sl * ease(clamp((2.6 - ((o.d - G.D) / U - k)) / 1.2, 0, 1));
+// what the road feels like: lanes, rails, the beat of a Warden, a heartbeat on your last hull
+function feel(db) {
+  const g = G, f = g.feel ||= { lane: 2, mul: 1, half: 0, rail: 0, cuts: 3 }; if (g.dead || g.menu) return;
+  const lane = Math.round((g.x + 5.8) / 2.9), half = Math.floor(g.b * 2), beat = half !== f.half, m = mul(), rdy = !!ready(), dive = !!bossIn();
+  if (lane !== f.lane) { f.lane = lane; buzz(9, 1); } if (Math.abs(g.x) > 6.5 && (f.rail -= db) <= 0) { f.rail = .22; buzz(16, 1); }
+  if (rdy && !f.rdy) buzz([18, 35, 18], 1); f.rdy = rdy; if (dive && !f.dive) buzz([35, 30, 35, 30, 35]); f.dive = dive; if (m > f.mul) buzz([14, 30, 14 + m * 8], 1); f.mul = m; const c = Math.floor(g.cuts + .001); if (c > f.cuts) buzz(20, 1); f.cuts = c;
+  if (beat) { f.half = half; if (g.hole) buzz(18 + g.hole.t * 7, 1); else if (g.boss && !g.boss.dead && half % 2 === 0) buzz(24, 1); else if (g.hull === 1 && !g.tut && half % 4 === 0) buzz([26, 95, 26], 1); }
+}
 let kick = 0, lastBeat = -1;
 export function update(dt) {
   const g = G; g.t += dt; if (g.auto) pilot(dt);
@@ -112,14 +146,14 @@ export function update(dt) {
   if (g.tut) tutor(); else if (!g.auto && !g.menu && !g.dead && !g.daily) secrets();
   const wantSlow = g.tut && tutSlow() || !g.auto && !save.cutOk && !g.dead && !g.cityCut && g.cuts >= 1 && !g.menu && !!ready() && ready().a - g.D < U * 1.7; g.slow = wantSlow;
   g.ts += ((g.dead ? Math.max(.12, 1 - g.dead * 1.1) : wantSlow ? .1 : 1) - g.ts) * Math.min(1, dt * 9);
-  g.bpm += (tempo() - g.bpm) * Math.min(1, dt); const db = dt * g.bpm / 60 * g.ts, D0 = g.D; g.b += db; g.D += db * U; if (!g.dead) g.score += db * 10 * mul(); warden(db);
+  g.bpm += (tempo() - g.bpm) * Math.min(1, dt); const db = dt * g.bpm / 60 * g.ts, D0 = g.D; g.b += db; g.D += db * U; if (!g.dead) g.score += db * 10 * mul(); warden(db); if (!g.auto) feel(db);
   for (const o of g.haz) { if (g.homing && o.k === 'b' && !o.mv && !o.sl && o.d - g.D > U * 1.1) o.x = clamp(o.x + clamp(g.x - o.x, -1, 1) * g.homing * db, -6.4, 6.4); if (o.leave) { o.lift = (o.lift || 0) + db * 9; if (o.lift > 40) o.dead = 1; } if (o.v) { o.d -= db * U * o.v; if (o.up > 0) o.up = Math.max(0, o.up - db * 4); } if (o.mv || o.sl) { if (o.x0 === undefined) o.x0 = o.x; o.x = spot(o, 0); } }
   kick = Math.exp(-(g.b % 1) * 4.2); const bi = Math.floor(g.b); if (bi !== lastBeat) { lastBeat = bi; g.cuts = Math.min(3, g.cuts + 1 / g.ship.cut); }
   while (g.gen * U < g.D + 420) genBar();
   // steering
   const ox = g.x; if (!g.dead) { g.x += (g.tx - g.x) * Math.min(1, dt * 17 * g.ship.steer * g.steerK); g.x = clamp(g.x, -6.9, 6.9); } g.vx = lerp(g.vx, (g.x - ox) / Math.max(dt, .001), Math.min(1, dt * 12));
   // remember this lap; turn finished laps into riders
-  const ri = (g.b * REC | 0); while (g.ri < ri) { g.ri++; if (g.ri > 0 && g.ri % (LOOP * REC) === 0 && !g.tut) { g.loop++; g.clean = g.clean < 0 ? 0 : g.clean + 1; g.cleanBest = Math.max(g.cleanBest, g.clean); g.ech.push({ rec: Array.from(g.rec), i: 0, born: g.b, soft: 0 }); g.ech = g.ech.filter(e => !e.dead).slice(-3); g.ech.forEach((e, i) => { e.i = g.ech.length - 1 - i; e.soft = 0; }); if (!g.auto) { if (g.loop < 2 || !g.boss) { M.sfx.hunt(); flashMsg('Your last lap\nis hunting you', 1.7); } if (g.hull < g.max) g.hull++; } } g.rec[g.ri % (LOOP * REC)] = Math.round(g.x * 100) / 100; }
+  const ri = (g.b * REC | 0); while (g.ri < ri) { g.ri++; if (g.ri > 0 && g.ri % (LOOP * REC) === 0 && !g.tut) { g.loop++; g.clean = g.clean < 0 ? 0 : g.clean + 1; g.cleanBest = Math.max(g.cleanBest, g.clean); g.ech.push({ rec: Array.from(g.rec), i: 0, born: g.b, soft: 0 }); g.ech = g.ech.filter(e => !e.dead).slice(-3); g.ech.forEach((e, i) => { e.i = g.ech.length - 1 - i; e.soft = 0; }); if (!g.auto) { if (g.loop < 2 || !g.boss) { M.sfx.hunt(); buzz([60, 50, 140]); flashMsg('Your last lap\nis hunting you', 1.7); } if (g.hull < g.max) g.hull++; } } g.rec[g.ri % (LOOP * REC)] = Math.round(g.x * 100) / 100; }
   for (const e of g.ech) if (!e.dead && g.b > e.born + 4 && !e.soft && (!g.boss || g.tut) && !g.menu) { const s = Math.floor(g.b / 2 + e.i * .5); if (s !== e.last) { if (e.last !== undefined) { const d = g.D + lead(e); if (!g.gaps.some(q => d > q.a - 4 && d < q.b + 4)) g.haz.push({ k: 'm', d, x: ex(e), w: 1.5, h: 1.6, z: .8, s: rnd(), y: 1 }); } e.last = s; } }
   // the cut slams shut
   if (g.cut) { g.cut.p += dt / .17; if (g.cut.p >= 1) { const e = g.cut.d1; g.cut = null; for (const l of [g.haz, g.coins]) for (const o of l) if (o.d >= e) o.d -= C; for (const q of g.gaps) { if (q.a >= e) q.a -= C; if (q.b >= e) q.b -= C; } g.gen -= 4; g.lastGap -= 1; g.shake = 1.5; g.flash = Math.max(g.flash, .16); burst(-7, .3, U, 14, 26, HOT, 1, .3); burst(7, .3, U, 14, 26, HOT, 1, .3); } }
@@ -133,10 +167,10 @@ export function update(dt) {
   // contact
   if (!g.dead) {
     for (const o of g.haz) { if (o.dead || o.suck || o.leave) continue; const r = o.d - g.D, was = o.d - D0;
-      if (o.ham && !o.hitG && r < U * 1.05) { o.hitG = 1; if (r > 0) { g.shake = Math.max(g.shake, .3); if (!g.auto) M.sfx.slam(o.x - g.x); burst(o.x, .2, r, 4, 12, HOT, 1, .22); } }
+      if (o.ham && !o.hitG && r < U * 1.05) { o.hitG = 1; if (r > 0) { g.shake = Math.max(g.shake, .3); if (!g.auto) { M.sfx.slam(o.x - g.x); buzz(Math.abs(o.x - g.x) < 4 ? 45 : 22, 1); } burst(o.x, .2, r, 4, 12, HOT, 1, .22); } }
       if (was > -(o.z / 2 + .6) && r < o.z / 2 + 1.7 && Math.abs(o.x - g.x) < o.w / 2 + .72 * g.size) { o.by = 1; hurt(o.ball ? 'ball' : o.rnd ? 'trap' : o.hot ? 'shot' : o.k === 'm' ? 'mine' : o.ham ? 'ham' : o.mv ? 'mv' : o.sl ? 'sl' : 'wall'); smash(o); } }
-    for (const o of g.haz) if (!o.by && !o.dead && !o.suck && o.d < g.D) { o.by = 1; const gap = Math.abs(o.x - g.x) - o.w / 2 - .72 * g.size; if (gap < 2.6 && !g.auto) { const near = gap < .55; M.sfx.pass(o.x - g.x, near); if (near) { g.near++; link(); add2(100 * (g.ship.near || 1)); if (g.ship.near) { g.orbs = Math.min(g.ship.hole, g.orbs + 1); g.lights++; } buzz(12); burst(o.x + Math.sign(g.x - o.x) * o.w / 2, .8, 0, 5, 14, HOT, 1, .16); } } }
-    for (const o of g.coins) { const r = o.d - g.D; if (r < 1.5 && r > -2.5 && Math.abs(o.x - g.x) < 1.75) { o.dead = 1; g.orbs = Math.min(g.ship.hole, g.orbs + 1); g.lights++; add2(15); g.q.miss = 0; if (!g.auto) { if (g.wrong) M.sfx.any(['tap', 'no', 'ding', 'horn', 'tumbi', 'dholR', 'bell', 'laugh'][rnd() * 8 | 0], .5); else M.sfx.orb(o.x - g.x); } burst(o.x, 1.1, r, 3, 9, [2.4, 2, 1.4], 1, .16); if (g.orbs === g.ship.hole && !g.auto && !g.full) { g.full = 1; M.sfx.full(); if (!save.holeOk || !g.told) { g.told = 1; flashMsg(pc ? 'Right-click' : 'Flick down', 2.4); } } } }
+    for (const o of g.haz) if (!o.by && !o.dead && !o.suck && o.d < g.D) { o.by = 1; const gap = Math.abs(o.x - g.x) - o.w / 2 - .72 * g.size; if (gap < 2.6 && !g.auto) { const near = gap < .55; M.sfx.pass(o.x - g.x, near); if (near) { g.near++; link(); add2(100 * (g.ship.near || 1)); if (g.ship.near) { g.orbs = Math.min(g.ship.hole, g.orbs + 1); g.lights++; } buzz([28, 25, 28], 1); burst(o.x + Math.sign(g.x - o.x) * o.w / 2, .8, 0, 5, 14, HOT, 1, .16); } } }
+    for (const o of g.coins) { const r = o.d - g.D; if (r < 1.5 && r > -2.5 && Math.abs(o.x - g.x) < 1.75) { o.dead = 1; g.orbs = Math.min(g.ship.hole, g.orbs + 1); g.lights++; add2(15); g.q.miss = 0; if (!g.auto) { if (g.wrong) M.sfx.any(['tap', 'no', 'ding', 'horn', 'tumbi', 'dholR', 'bell', 'laugh'][rnd() * 8 | 0], .5); else M.sfx.orb(o.x - g.x); buzz(10, 1); } burst(o.x, 1.1, r, 3, 9, [2.4, 2, 1.4], 1, .16); if (g.orbs === g.ship.hole && !g.auto && !g.full) { g.full = 1; M.sfx.full(); buzz(HAP.full); if (!save.holeOk || !g.told) { g.told = 1; flashMsg(pc ? 'Right-click' : 'Flick down', 2.4); } } } }
     const q = g.gaps.find(q => q.a < g.D - .4 && q.b > g.D + .4); if (q) { if (g.inv <= 0) hurt(g.cuts < 1 ? 'gapNone' : 'gapHad'); q.done = 1; } g.y = lerp(g.y, q ? -.8 : 0, Math.min(1, dt * 10));
   } else g.dead += dt;
   g.haz = g.haz.filter(o => !o.dead && o.d > g.D - 25); for (const o of g.coins) if (!o.dead && !o.by && o.d < g.D - 3) { o.by = 1; g.q.miss = (g.q.miss || 0) + 1; } g.coins = g.coins.filter(o => !o.dead && o.d > g.D - 12); g.gaps = g.gaps.filter(o => o.b > g.D - 40);
@@ -281,12 +315,12 @@ function end() { mode = 'over'; M.sfx.reset(); const s = Math.floor(G.score), t 
 const riddle = z => { const o = ZONES[z]; return save.found.includes(z) ? 'Shortcut: ' + o.h : (save.fails[z] || 0) >= 3 ? 'Riddle: ' + o.r + ' Hint: ' + o.h : 'Riddle: ' + o.r; };
 function panel(h, s, b, a, why = '') { $('toast').className = ''; toastT = 0; $('ow').textContent = why; $('ow').hidden = !why; $('or').textContent = G.tut || G.daily || G.pre ? '' : riddle(G.zone); $('oh').textContent = h; $('os').textContent = s; $('ob').textContent = b; $('again').textContent = a; $('share').hidden = a !== 'Ride again'; $('hud').hidden = true; show('over'); $('msg').className = ''; }
 // the last stage
-function chaos() { const g = G; return director({ G: g, save, fx: g.auto ? new T.Vector4() : FX, fy: g.auto ? new T.Vector4() : FY, wear: g.auto ? () => {} : wear, begin: () => { g.zb = Math.ceil(g.b / 4) * 4; }, boss: () => { if (!g.boss) g.boss = { hp: 1, full: 1, r: 330, t: 0, shot: 0, a: 0 }; }, toast: g.auto ? () => {} : toast, flash: g.auto ? () => {} : flashMsg, buzz, pause, sfx: (n, v) => { if (!g.auto) M.sfx.any(n, v); },
+function chaos() { const g = G; return director({ G: g, save, fx: g.auto ? new T.Vector4() : FX, fy: g.auto ? new T.Vector4() : FY, wear: g.auto ? () => {} : wear, begin: () => { g.zb = Math.ceil(g.b / 4) * 4; }, boss: () => { if (!g.boss) g.boss = { hp: 1, full: 1, r: 330, t: 0, shot: 0, a: 0 }; }, toast: g.auto ? () => {} : toast, flash: g.auto ? () => {} : flashMsg, buzz, pause, sfx: (n, v) => { if (!g.auto) { M.sfx.any(n, v); if (HAP[n]) buzz(HAP[n], n === 'ding' || n === 'full'); } },
   mine: o => g.haz.push({ k: o.ball ? 'b' : 'm', w: 1.5, h: 1.6, z: .8, s: rnd(), hot: 1, rnd: 1, ...o, d: g.D + o.r, r: undefined }),
-  rain: () => { for (let i = 0; i < 6; i++) g.coins.push({ d: g.D + 170 + i * 3.6, x: Math.sin(g.b * .8 + i * .16) * 5.4, s: rnd() }); },
+  rain: b => { const f = .5 + (b % 5) * .35; for (let i = 0; i < 6; i++) g.coins.push({ d: g.D + 170 + i * 3.6, x: Math.sin(b * f + i * f / 6) * 5.4 * (i % 2 && b % 3 === 0 ? -1 : 1), s: rnd() }); },
   crowd: () => { const r = Array.from(g.rec); g.ech = [0, 1, 2].map(i => ({ rec: r.map((x, k) => clamp(x + Math.sin(k * .05 + i * 2) * 4, -6.5, 6.5)), i, born: g.b, soft: 0 })); } }); }
 let after = null; function warn(f) { save.fails ||= {}; after = f || null; if (!f) paused = true; $('hud').hidden = true; show('warn'); M.sfx.any('whisper', .8); }
-function pause() { if (mode !== 'play' || paused || G.dead) return; paused = true; G.q.stop = (G.q.stop || 0) + 1; M.sfx.engine(0, 1, 0); panel('Paused', nf(G.score), active().map(m => m.t + ' (' + nf(Math.min(m.n, prog(m, true))) + '/' + nf(m.n) + ')').join('\n'), 'Keep riding'); }
+function pause() { if (mode !== 'play' || paused || G.dead) return; paused = true; G.q.stop = (G.q.stop || 0) + 1; navigator.vibrate?.(0); buzzEnd = 0; M.sfx.engine(0, 1, 0); panel('Paused', nf(G.score), active().map(m => m.t + ' (' + nf(Math.min(m.n, prog(m, true))) + '/' + nf(m.n) + ')').join('\n'), 'Keep riding'); }
 function menu() { G?.c?.stop(); $('tut').hidden = true; mode = 'title'; paused = false; reset(true); G.menu = 1; G.gen = 0; stepI = 0; wear(save.ship); show('title'); $('hud').hidden = true; label(); }
 function label() { pick = clamp(pick, 0, save.reach); $('zn').textContent = ZONES[pick].n; $('zs').textContent = save.best ? 'Best ' + nf(save.best) : 'Zone 1'; if (save.best && save.reach < 5 && pick === save.reach) $('zs').textContent += '. Beat its Warden to go further'; $('zl').disabled = !pick; $('zr').disabled = pick >= save.reach; $('zq').textContent = save.tut ? riddle(pick) : ''; for (const e of [$('zones'), document.querySelector('nav')]) e.hidden = !save.tut; $('ride').textContent = save.tut ? 'Ride' : 'Start'; }
 let look = save.ship; function bayUI() { const s = SHIPS[look], own = save.own.includes(look); wear(look); $('sn').textContent = s.n; $('sd').textContent = s.d; $('sl').disabled = !look; $('sr').disabled = look === SHIPS.length - 1; const b = $('take'); b.disabled = !own && save.light < s.c; b.textContent = own ? (save.ship === look ? 'Selected' : 'Select') : b.disabled ? nf(s.c - save.light) + ' more light' : 'Unlock for ' + nf(s.c); bank(); }
@@ -295,7 +329,7 @@ function openSheet(id) { show(id); bank(); if (id === 'hangar') { look = save.sh
   if (id === 'missions') { const l = $('ml'); l.textContent = ''; for (const m of active()) { const li = document.createElement('li'), a = document.createElement('span'), r = document.createElement('em'), bar = document.createElement('i'), p = Math.min(m.n, prog(m)); a.textContent = m.t; r.textContent = '+' + m.r; bar.style.setProperty('--f', p / m.n * 100 + '%'); li.append(a, r, bar); l.append(li); } if (!l.children.length) l.innerHTML = '<li>Every mission is done.</li>'; }
   if (id === 'settings') opts(); }
 function opts() { $('help').textContent = pc ? 'Move the mouse or press A and D to steer. Click or press W to cut. Right-click or press S for a black hole. Esc pauses.' : 'Drag to steer. Flick up to cut. Flick down for a black hole when the bar is full.'; const o = $('opts'); o.textContent = ''; const row = (n, v, f) => { const b = document.createElement('button'), s = document.createElement('b'); b.textContent = n; s.textContent = v; b.append(s); b.onclick = () => { f(); store(); M.sfx.tap(); opts(); }; o.append(b); };
-  row('Sound', save.mute ? 'Off' : 'On', () => { save.mute = !save.mute; M.setMute(save.mute); }); row('Music', save.quiet ? 'Off' : 'On', () => { save.quiet = !save.quiet; }); row('Soundtrack', save.track ? M.TRACKS[save.track] : 'Changes by zone', () => { save.track = (save.track + 1) % 9; }); if (navigator.vibrate) row('Vibration', save.still ? 'Off' : 'On', () => { save.still = !save.still; });
+  row('Sound', save.mute ? 'Off' : 'On', () => { save.mute = !save.mute; M.setMute(save.mute); }); row('Music', save.quiet ? 'Off' : 'On', () => { save.quiet = !save.quiet; }); row('Soundtrack', save.track ? M.TRACKS[save.track] : 'Changes by zone', () => { save.track = (save.track + 1) % 9; }); if (navigator.vibrate) row('Vibration', save.still ? 'Off' : save.hard ? 'Strong' : 'Normal', () => { if (save.still) save.still = save.hard = false; else if (!save.hard) save.hard = true; else { save.still = true; navigator.vibrate(0); } buzz([40, 50, 90]); });
   if (save.reach === 5) row('Jump scares', save.scare ? 'On' : 'Off', () => { save.scare = !save.scare; });
   row('Tutorial', 'Replay', teach); row('Steering', { .75: 'Slow', 1: 'Normal', 1.35: 'Fast' }[save.sens], () => { save.sens = { .75: 1, 1: 1.35, 1.35: .75 }[save.sens]; }); row('Graphics', ['Auto', 'Battery saver', 'Maximum'][save.gfx], () => { save.gfx = (save.gfx + 1) % 3; fit(); }); }
 const tap = (id, f) => { $(id).onclick = () => { M.wake(); M.sfx.tap(); f(); }; };
@@ -319,7 +353,7 @@ function secrets() {
   if (g.zone === 3) p = (k.miss || 0) / 20; if (g.zone === 4) p = (k.stop || 0) / 3; if (g.zone === 5) p = (k.poke || 0) / 7;
   if (p >= 1) solved(); else if (p > .6 && !k.told) { k.told = 1; M.sfx.any('whisper', .7); toast('Something noticed'); }
 }
-function pull() { if (hole() || G.hole) return; G.q.knock = (G.q.knock || 0) + 1; M.sfx.no(); flashMsg('Not charged', .6); }
+function pull() { if (hole() || G.hole) return; G.q.knock = (G.q.knock || 0) + 1; M.sfx.no(); buzz([25, 45, 25]); flashMsg('Not charged', .6); }
 $('score').addEventListener('pointerdown', e => { e.stopPropagation(); if (mode === 'play' && !paused) { G.q.poke = (G.q.poke || 0) + 1; M.sfx.tap(); } });
 
 // ---- the tutorial: every step has to be done, not read ----
@@ -374,6 +408,7 @@ let lastDraw = 0, last = 0, fr = 0, loaded = false, slowN = 0, avg = 16;
 function tick(ms) { requestAnimationFrame(tick); const raw = ms - last, d = Math.min(.05, raw / 1000); last = ms; if (window.HOLD || document.hidden) return;
   if (!paused) { drive(d); update(d); if (mode === 'play' && G.dead > 1.7) end(); hud(d); pump(); if (++fr % 4 === 0) M.sfx.engine(mode === 'play' && !G.dead ? 1 : 0, G.bpm / 126 * G.ts + G.kickCam, G.vx); const cap = G.fps || (mode === 'over' ? 30 : 0); if (!cap || ms - lastDraw > 1000 / cap - 4) { lastDraw = ms; draw(); } }
   if (!loaded) { loaded = true; $('load').hidden = true; $('menu').hidden = false; } if (raw < 200) { avg = avg * .95 + raw * .05; if (++slowN > 80 && avg > 21 && scale > .5 && !save.gfx) { scale *= .84; slowN = 0; avg = 16; fit(); } } }
+document.addEventListener('click', e => { if (e.target.closest('button')) buzz(14, 1); });
 M.setMute(save.mute); fit(); for (const m of list) { if (m.im) m.mat.inst = 1; gl.prog(m.mat); } keys(); menu();
 M.render();
 if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === '127.0.0.1') navigator.serviceWorker?.register('sw.js').catch(() => {});
