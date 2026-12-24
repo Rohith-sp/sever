@@ -41,6 +41,8 @@ export const WHY = {
   shot: ['The Warden shot you', 'It aims at where you are, so keep moving sideways.', 'a Warden shot'],
   ball: ['A boulder flattened you', 'Boulders roll toward you. Pick a side early.', 'a boulder'],
   trap: ['Something hit you', 'In the last stage, anything can. Keep moving and trust nothing.', 'something random'],
+  slab: ['Your rival’s slab got you', 'Blue walls come from the other player. Cut them and they go back.', 'a rival slab'],
+  away: ['You left the race', 'Switching apps during a round forfeits it.', 'leaving the race'],
   gapNone: ['You fell into a gap with no cuts left', 'Cuts recharge over time. Always keep one saved for the next gap.', 'a gap'],
   gapHad: ['You fell into a gap', 'You had a cut ready. Use it while the road ahead is marked in white.', 'a gap'],
 };

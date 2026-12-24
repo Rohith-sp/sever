@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' wss://0.peerjs.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <title>Sever</title>
 <meta name="claude:search" content="Sever is a fast 3D arcade game for phones and computers. The player rides a black hover racer through a city built on the inside of a giant tube, toward a black hole. Drag to steer, flick up to cut a slab out of the world, flick down to open a black hole. Earlier laps return as holographic riders that drop mines. Cinematic orange and deep blue lighting with a live generated techno score.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
@@ -37,6 +39,7 @@
     <div id="modes" role="group" aria-label="Difficulty"><button></button><button></button><button></button></div>
     <p id="zq"></p>
     <button id="ride" class="go">Ride</button>
+    <button id="versus" class="alt">Play a friend</button>
     <nav><button data-s="hangar">Ships</button><button data-s="missions">Missions</button><button id="daily">Daily</button><button data-s="settings">Settings</button></nav>
   </div>
 </section>
@@ -50,6 +53,7 @@
 <section id="settings" class="sheet" hidden><h2>Settings</h2><div id="opts"></div><p class="fine" id="help"></p><button class="go back">Back</button></section>
 
 <section id="over" hidden><h2 id="oh"></h2><p id="ow"></p><p id="os"></p><p id="ob"></p><p id="or"></p><button id="again" class="go">Ride again</button><div class="row"><button id="quit" class="alt">Menu</button><button id="share" class="alt">Share</button></div></section>
+<section id="war" class="sheet" hidden><h2 id="wh"></h2><p id="wx"></p><strong id="wc" hidden></strong><input id="wi" hidden maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code"><button id="wa" class="go"></button><button id="wb" class="alt"></button></section>
 <section id="warn" class="sheet" hidden><h2>One last stage</h2><p id="wt">Nothing past here is fair. Expect loud monsters, flashing colours, pop-ups and jump scares.</p><button id="wy" class="go">Bring it</button><button id="wn" class="alt">Ride without jump scares</button></section>
 <section id="turn"><h2>Turn your phone upright</h2></section>
 <script type="module" src="game.js"></script>

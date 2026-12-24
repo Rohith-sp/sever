@@ -2,7 +2,7 @@
 
 <h3 align="center">Cut the world in half before it kills you.</h3>
 
-<p align="center">A 3D arcade game for phones and computers. About 80 KB to download, and it works offline after the first visit.<br><br><a href="https://rohith-sp.github.io/sever/"><b>Play it now</b></a></p>
+<p align="center">A 3D arcade game for phones and computers. About 90 KB to download, and it works offline after the first visit.<br><br><a href="https://rohith-sp.github.io/sever/"><b>Play it now</b></a></p>
 
 <table><tr>
 <td width="38%"><img src="docs/play.webp" alt="Gameplay: a gap in the road is cut away, then a black hole swallows the walls ahead"></td>
@@ -67,6 +67,22 @@ The monster voices are synthesised and the jump-scare faces are drawn by code, s
 
 > **Warning:** loud sounds, flashing colours and jump scares.
 
+## Play a friend: Slab War
+
+Two riders, the same course, best of three rounds. **Every slab you cut out of your road lands on theirs.** A gap you cut becomes their problem, until they cut it back. Opening a black hole bounces incoming slabs and fires back whatever it swallows.
+
+Tap **Play a friend**, create a room, and share the link or the 6-character code. It works between phones and computers, on the same Wi-Fi or across the internet. Some networks, often at colleges and offices, block devices from reaching each other. A phone hotspot usually solves that.
+
+**How it's kept safe**
+
+- The two devices talk directly over an encrypted WebRTC connection.
+- A free public [PeerJS](https://peerjs.com) server introduces them. Everything it carries is encrypted with a key made from the room code, so it can't read it.
+- The host has to approve whoever joins, and rooms close after 10 minutes.
+- There are no accounts, names or chat. Messages are small fixed-size numbers, checked for size, range and rate.
+- A strict content security policy limits what the page can load and contact.
+
+Two limits to know about: a direct connection can reveal each player's IP address to the other, and there's no referee server, so a determined cheater could fake their own results.
+
 ## Soundtrack
 
 Nine tracks, sequenced live in time with the obstacles. Settings can lock your favourite.
@@ -95,6 +111,8 @@ There's no game engine, framework, build step, image or audio file in the game. 
 | `shaders.js` | The city, wet road, black holes, bloom and lens effects |
 | `music.js` | The nine tracks and the sequencer |
 | `sfx.js` | Every sound effect and instrument, synthesised when the game loads |
+| `war.js` | Slab War: match rules and the room screen |
+| `net.js` | The encrypted connection and its message format |
 | `data.js` | Zones, ships, missions, riddles, crash advice |
 | `sw.js` | Offline support |
 
