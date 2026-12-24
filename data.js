@@ -1,10 +1,10 @@
 // Zones, ships and missions. Colours are a 3x3 grade applied to the whole picture, so a zone costs no extra art.
 export const ZONES = [
-  { n: 'Ember Ring', p: [1, 0, 0, 0, 1, 0, 0, 0, 1], key: 0 },
-  { n: 'Cold Quarter', p: [.1, .15, .75, .25, .75, .2, .95, .25, .1], key: -2, tip: 'Hammers drop on the beat' },
-  { n: 'Acid Works', p: [.2, .6, .08, .78, .16, .04, .05, .09, .75], key: 3, tip: 'The walls are moving' },
-  { n: 'Red Shift', p: [1.1, .1, .1, 0, .35, .15, .12, .1, .75], key: 1, tip: 'Doors slide as you reach them' },
-  { n: 'Event Horizon', p: [.85, .2, .2, .35, .5, .3, .9, .2, .6], key: -4, tip: 'Everything at once' },
+  { n: 'Ember Ring', p: [1, 0, 0, 0, 1, 0, 0, 0, 1] },
+  { n: 'Cold Quarter', p: [.1, .15, .75, .25, .75, .2, .95, .25, .1], tip: 'Hammers drop on the beat' },
+  { n: 'Acid Works', p: [.2, .6, .08, .78, .16, .04, .05, .09, .75], tip: 'The walls are moving' },
+  { n: 'Red Shift', p: [1.1, .1, .1, 0, .35, .15, .12, .1, .75], tip: 'Doors slide as you reach them' },
+  { n: 'Event Horizon', p: [.85, .2, .2, .35, .5, .3, .9, .2, .6], tip: 'Everything at once' },
 ];
 export const SHIPS = [
   { n: 'Needle', d: 'Balanced. Three hull, no surprises.', c: 0, s: {}, hull: 3, steer: 1, cut: 8, hole: 20 },

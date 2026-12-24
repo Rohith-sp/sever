@@ -2,7 +2,7 @@
 
 <h3 align="center">Cut the world in half before it kills you.</h3>
 
-<p align="center">A 3D arcade game for phones. Under 60 KB to download, and it works offline after the first visit.<br><br><a href="https://rohith-sp.github.io/sever/"><b>Play it on your phone</b></a></p>
+<p align="center">A 3D arcade game for phones. About 60 KB to download, and it works offline after the first visit.<br><br><a href="https://rohith-sp.github.io/sever/"><b>Play it on your phone</b></a></p>
 
 <table><tr>
 <td width="38%"><img src="docs/play.webp" alt="Gameplay: a gap in the road is cut away, then a black hole swallows the walls ahead"></td>
@@ -32,6 +32,20 @@ Each zone adds a new hazard and ends with a Warden. It fires from a distance, th
 
 There are five ships with different trade-offs, 20 missions, and a daily run that gives everyone the same course.
 
+## Soundtrack
+
+Seven tracks, sequenced live in time with the obstacles. Breakdowns and drops follow your progress through a zone. Settings can also lock one track for every run.
+
+| Where | Track | Style |
+|---|---|---|
+| Menu | Idle Orbit | Ambient |
+| Ember Ring | Ember Drive | Synthwave techno |
+| Cold Quarter | Ice Breaks | Breakbeat |
+| Acid Works | Acid Raga | Acid house in raga Bhairav, with synthesised tabla and sitar |
+| Red Shift | Redline Phonk | Phonk: cowbells and sliding 808s |
+| Event Horizon | Horizon Rave | Hard rave with a climbing key |
+| Boss fights | Warden | Half-time, with growling bass |
+
 ## How it works
 
 There's no game engine, framework, build step, image or audio file in the game. (The pictures above are only for this page.)
@@ -41,8 +55,8 @@ There's no game engine, framework, build step, image or audio file in the game. 
 | `game.js` | Rules, scene, menus, input |
 | `gl.js` | A small WebGL2 renderer, about 5 KB compressed |
 | `shaders.js` | The city, wet road, black holes, bloom and lens effects |
-| `music.js` | The score, played live in time with the track |
-| `sfx.js` | 17 sound effects, synthesised in stereo with reverb when the game loads |
+| `music.js` | The seven tracks and the sequencer |
+| `sfx.js` | 17 sound effects and 15 instruments, synthesised in stereo when the game loads |
 | `data.js` | Zones, ships and missions |
 | `sw.js` | Offline support |
 
