@@ -104,7 +104,3 @@ python3 -m http.server
 ```
 
 Then open `http://localhost:8000`. When you change a file, change `VERSION` in `sw.js` too, so returning players get the update.
-
-## Credits
-
-Made by [Rohith](https://github.com/Rohith-sp) with Claude. The typeface is Saira Extra Condensed, under the [Open Font License](lib/saira-LICENSE). This repo's first game, Peekabruh, is in the commit history.
