@@ -63,6 +63,10 @@ export async function render() { // most needed first, yielding between each so 
     ['tge', .7, .1, .3, .5, k => { k.tone(82, 0, .55, 1.3, { to: 128, a: .003 }); k.tone(170, 0, .08, .5, { to: 90 }); k.air(0, .02, .4, 'lowpass', 900); }],
     ['sitar', 1.5, .2, .8, .7, k => { for (let n = 1; n < 15; n++) k.tone(220 * n * (1 + n * n * .00012), .002 * n, 1.3 / (1 + n * .1), .55 / n ** .75, { p: Math.sin(n) * .5 }); k.air(0, .015, .5, 'bandpass', 3000); }],
     ['pad', 3.6, .5, 2, .35, k => { [-.1, .1, 11.94, 12.07].forEach((d, i) => k.tone(220 * 2 ** (d / 12), 0, 3.4, .3, { type: 'sawtooth', a: .7, flat: 1, lp: 700, lpTo: 1700, q: 1, p: i % 2 ? .6 : -.6 })); }, .8],
+    ['harp', 1.1, .15, .6, .75, k => { for (let n = 1; n < 18; n++) k.tone(220 * n, 0, .95 / (1 + n * .06), .5 / n ** .55 * (n % 7 ? 1 : .2), { p: Math.cos(n) * .4, a: .001 }); k.tone(440.6, .002, .7, .35, { type: 'square', lp: 7000, a: .001 }); k.air(0, .008, .5, 'highpass', 3000); }],
+    ['dholL', .6, .08, .3, .4, k => { k.tone(74, 0, .5, 1.7, { to: 62, a: .001 }); k.tone(210, 0, .06, .8, { to: 80 }); k.air(0, .05, .6, 'lowpass', 900); }],
+    ['dholR', .3, .12, .25, .6, k => { k.tone(415, 0, .1, .9, { to: 380, a: .0006 }); k.tone(690, 0, .06, .5); k.air(0, .05, .9, 'bandpass', 3300, { a: .0006, q: 1.2 }); }],
+    ['tumbi', .5, .2, .4, .75, k => { for (let n = 1; n < 12; n++) k.tone(440 * n * (1 + n * n * .0004), 0, .42 / (1 + n * .16), .5 / n ** .7, { a: .001 }); k.air(0, .01, .5, 'bandpass', 4200); }],
     ['crash', 2.2, .3, 1.6, .7, k => { k.air(0, 1.9, .8, 'highpass', 5200, { a: .001 }); k.metal(0, 1.4, .2, 2900, 9); }, .8],
     ['rise', 3.4, .2, 1, .6, k => { k.air(0, 3.3, .7, 'bandpass', 350, { to: 9000, a: 3.1, q: 1.5 }); k.tone(110, 0, 3.3, .35, { type: 'sawtooth', to: 880, a: 3, lp: 800, lpTo: 7000 }); }, .7],
     // the last stage

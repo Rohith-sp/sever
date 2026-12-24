@@ -1,7 +1,7 @@
-// The last stage. Everything from the other five, plus a director that keeps breaking the rules.
-const rnd = Math.random, pick = a => a[rnd() * a.length | 0], $ = i => document.getElementById(i);
+// The last stage. Every hazard from the other five, plus a director that stacks events and invents its own rules.
+const rnd = Math.random, pick = a => a[rnd() * a.length | 0], R = (a, b) => a + (b - a) * rnd(), $ = i => document.getElementById(i);
 
-// buttons: [label, what it does]
+// pop-ups: title, text, buttons as [label, what it does]
 const POPS = [
   ['You are our 1,000,000th rider!', 'Claim 10,000 free light now.', [['Claim', 'rick'], ['No thanks', 'rick']]],
   ['Free light', 'This is definitely not a trap.', [['Take it', 'gamble'], ['Hmm', '']]],
@@ -10,64 +10,90 @@ const POPS = [
   ['Assignment due in 4 minutes', 'You have not started.', [['It’s fine', 'light'], ['Panic', 'mines']]],
   ['This pop-up has no purpose', 'Neither do most meetings.', [['Respect', 'light']]],
   ['Update available', 'Thumb 2.0 fixes your steering.', [['Install', 'gamble'], ['Later', '']]],
-  ['Are you winning?', '', [['Yes', ''], ['Lie', 'light']]],
-  ['It works on my machine', 'Close ticket?', [['Ship it', 'gamble']]],
-  ['Bro is not the main character', '', [['I am', 'light'], ['Fair', '']]],
-  ['Chai break?', 'The black hole can wait.', [['Always', 'light']]],
-  ['Terms and conditions', 'You agreed to be chased.', [['I never read it', '']]],
-  ['Do not press this', '', [['Press', 'mines'], ['PRESS', 'light']]],
-  ['Are you a robot?', 'Pick all squares with regret.', [['All of them', '']]],
+  ['Are you winning?', '', [['Yes', ''], ['Lie', 'light']]], ['It works on my machine', 'Close ticket?', [['Ship it', 'gamble']]],
+  ['Bro is not the main character', '', [['I am', 'light'], ['Fair', '']]], ['Chai break?', 'The black hole can wait.', [['Always', 'light']]],
+  ['Terms and conditions', 'You agreed to be chased.', [['I never read it', '']]], ['Do not press this', '', [['Press', 'mines'], ['PRESS', 'light']]],
+  ['Are you a robot?', 'Pick all squares with regret.', [['All of them', '']]], ['Trade offer', 'You get: chaos. I get: chaos.', [['Deal', 'event']]],
+  ['Rate your ride', 'Five stars or the walls get closer.', [['5 stars', 'light'], ['1 star', 'mines']]], ['Unsubscribe?', 'You can’t. Nice try.', [['Unsubscribe', 'popup']]],
+  ['Undo last mistake?', 'Which one, though?', [['Undo', 'gamble']]], ['A wild exam appears', 'It uses Surprise.', [['Run', ''], ['Study', 'event']]],
 ];
-const NOTES = ['Group chat: 246 unread', 'Your past self is typing…', 'The black hole liked your ride', 'Attendance: 74.9%', 'Gym: we miss you', 'Battery: 1% (joking)', 'Someone is behind you', 'Unknown number: nice ship', 'Your screen time is up 400%', 'Compiler: 1 error, 999 warnings', 'Reminder: sleep'];
-const LINES = ['I can see your thumb', 'You should not have come here', 'Turn around', 'I was a rider once', 'Closer. Closer.', 'That was your last safe lap', 'I live under this road'];
-const FAKES = [['You hit a wall.', '0', 'Just kidding. Keep going.'], ['Universe not responding', '…', 'Trying to turn it off and on again.'], ['Game over', '-1', 'It isn’t. Drive!']];
+const WHO = ['Your toaster', 'The Warden', 'A pigeon', 'Your past self', 'The black hole', 'Lane three', 'Your thumb', 'The intern', 'A goose', 'Gravity', 'The router', 'Your seat belt', 'A tax form', 'The moon'], DID = ['wants to connect', 'has left the chat', 'liked your crash', 'is asking for a refund', 'has gone live', 'reported you', 'is typing…', 'needs an update', 'cannot find the road', 'started a union', 'knows what you did', 'ran out of storage', 'is on a break', 'sent a voice note'], YES = ['OK', 'Sure', 'Why', 'Allow', 'Sorry', 'Block', 'Nice', 'Help', 'Same', 'Pay'];
+const NOTES = ['Group chat: 246 unread', 'Attendance: 74.9%', 'Gym: we miss you', 'Someone is behind you', 'Unknown number: nice ship', 'Your screen time is up 400%', 'Compiler: 1 error, 999 warnings', 'Reminder: sleep', 'Achievement: still here', 'Achievement: wasted potential', 'Tip: don’t die', 'Tip: ignore the last tip', 'Wind: sideways'];
+const LINES = ['I can see your thumb', 'You should not have come here', 'Turn around', 'I was a rider once', 'Closer. Closer.', 'That was your last safe lap', 'I live under this road', 'Do you hear the engine? It is not yours', 'Left. No. Right. No.', 'I am the loading screen'];
+const FAKES = [['You hit a wall.', '0', 'Just kidding. Keep going.'], ['Universe not responding', '…', 'Turning it off and on again.'], ['Game over', '-1', 'It isn’t. Drive!'], ['You won!', '1st', 'Out of one. Keep going.'], ['Buffering', '99%', 'Any second now.'], ['Do a flip', '!', 'Never mind.']];
+const RAIN = ['🦆', '🍕', '👁️', '🐔', '🧦', '🪑', '🥔', '🗿', '🐸', '🧀', '📎', '🦀', '🍌', '👻', '🐐'];
+const ADJ = ['Soggy', 'Illegal', 'Haunted', 'Discount', 'Left-handed', 'Emotional', 'Spicy', 'Ancient', 'Unpaid', 'Suspicious', 'Wobbly', 'Premium', 'Cursed', 'Budget', 'Feral', 'Quantum'], NOUN = ['physics', 'Tuesday', 'gravity', 'homework', 'traffic', 'weather', 'goose', 'geometry', 'meeting', 'hallway', 'soup', 'motorway', 'nightmare', 'elevator', 'wedding', 'dentist'];
 
 export function director(api) {
-  const { G, save, toast, flash, sfx, mine, fx } = api; let ev = null, end = 0, next = G.b + 6, lastName = '', pop = G.b + 9, note = G.b + 4, scare = G.b + 20, look = G.b + 12, own = [];
-  const EV = [
-    ['Upside down', 12, () => { G.roll = Math.PI; }, () => { G.roll = 0; }],
-    ['Left is right', 8, () => { G.rev = 1; }, () => { G.rev = 0; }],
-    ['Tiny mode', 14, () => { G.size = .5; }, () => { G.size = 1; }],
-    ['Absolute unit', 8, () => { G.size = 1.6; }, () => { G.size = 1; }],
-    ['1987', 14, () => { fx.x = 1; }, () => { fx.x = 0; }],
-    ['Negative', 10, () => { fx.y = 1; }, () => { fx.y = 0; }],
-    ['The road is drunk', 12, () => { fx.z = 1; }, () => { fx.z = 0; }],
-    ['Mirror world', 10, () => { fx.w = 1; }, () => { fx.w = 0; }],
-    ['Too fast', 12, () => { G.surge = 34; }, () => { G.surge = 0; }],
-    ['It’s watching you', 16, () => { G.eye = 1; sfx('whisper', .8); }, () => { G.eye = 0; }],
-    ['Boulders', 8, () => {}, () => {}, b => { if (b % 2 === 0) mine({ ball: 1, w: 3.4, h: 3.4, z: 3, x: rnd() * 11 - 5.5, r: 190, v: .35, mv: 0 }); }],
-    ['Meteor shower', 9, () => {}, () => {}, () => mine({ x: rnd() * 12 - 6, r: 150, up: 22, v: .4 })],
-    ['Free light', 10, () => {}, () => {}, () => api.rain()],
-    ['Family reunion', 14, () => api.crowd(), () => {}],
-    [pick(['Game over?', 'Wait what']), 3, () => fake(), () => {}],
+  const { G, save, toast, flash, sfx, mine, fx, fy } = api; let live = [], next = G.b + 5, last = [], pop = G.b + 8, note = G.b + 4, scare = G.b + 18, look = G.b + 12, own = [], t0 = G.b;
+  const set = (o, k, v, off) => [() => { o[k] = v; }, () => { o[k] = off; }], ev = (n, d, g, on, off, beat) => ({ n, d, g, on: on || (() => {}), off: off || (() => {}), beat }), mod = (n, d, g, ...a) => ev(n, d, g, ...set(...a));
+  const EV = [ // name, beats, group (only one of a group at a time), start, stop, each beat
+    mod('Upside down', 12, 'roll', G, 'roll', Math.PI, 0), mod('Sideways', 10, 'roll', G, 'roll', Math.PI / 2 * (rnd() < .5 ? .8 : -.8), 0), mod('Left is right', 8, 'steer', G, 'rev', 1, 0),
+    mod('Ice road', 10, 'steer', G, 'steerK', .22, 1), mod('Too much coffee', 10, 'steer', G, 'steerK', 3, 1),
+    mod('Tiny mode', 14, 'size', G, 'size', .45, 1), mod('Absolute unit', 8, 'size', G, 'size', 1.6, 1), ev('Breathing', 12, 'size', () => {}, () => { G.size = 1; }, b => { G.size = b % 4 < 2 ? .55 : 1.4; }),
+    mod('1987', 14, 'look', fx, 'x', 1, 0), mod('Negative', 10, 'look', fx, 'y', 1, 0), mod('Mirror world', 10, 'look', fx, 'w', 1, 0), mod('Lights out', 10, 'look', fy, 'x', 1, 0), mod('Disco', 14, 'look', fy, 'y', 1, 0), mod('Bad tape', 12, 'look', fy, 'w', 1, 0),
+    mod('The road is drunk', 12, 'warp', fx, 'z', 1, 0), mod('Fish eye', 12, 'warp', fy, 'z', 1, 0), mod('Inside out', 9, 'warp', fy, 'z', -.55, 0),
+    mod('Too fast', 12, 'speed', G, 'surge', 34, 0), mod('Slow motion', 8, 'speed', G, 'surge', -70, 0), ev('Traffic lights', 12, 'speed', () => {}, () => { G.surge = 0; }, b => { G.surge = b % 4 < 2 ? 40 : -60; }),
+    mod('Cinematic', 7, 'fps', G, 'fps', 9, 0), mod('Speed bumps', 10, 'bob', G, 'bob', 1, 0), mod('Wrong sounds', 14, 'snd', G, 'wrong', 1, 0), ev('Silence', 5, 'snd', () => { G.hush = 1; }, () => { G.hush = 0; sfx('horn', .9); }),
+    ev('It’s watching you', 16, 'eye', () => { G.eye = 1; sfx('whisper', .8); }, () => { G.eye = 0; }), mod('The walls like you', 12, 'wall', G, 'homing', 1.1, 0), mod('The walls are shy', 12, 'wall', G, 'homing', -1.6, 0),
+    ev('Boulders', 8, 'rain', 0, 0, b => { if (b % 2 === 0) mine({ ball: 1, w: 3.4, h: 3.4, z: 3, x: R(-5.5, 5.5), r: 190, v: .35 }); }), ev('Meteor shower', 9, 'rain', 0, 0, () => mine({ x: R(-6, 6), r: 150, up: 22, v: .4 })),
+    ev('One lane is closed', 8, 'rain', () => { G.shut = -5.8 + (rnd() * 5 | 0) * 2.9; }, 0, () => { mine({ x: G.shut, r: 170 }); mine({ x: G.shut, r: 181 }); }), ev('Free light', 10, 'coin', 0, 0, () => api.rain()), ev('Family reunion', 14, 'crowd', () => api.crowd()),
+    ev('Surprise Warden', 2, 'boss', () => api.boss()), ev('Free black hole', 2, 'gift', () => { G.orbs = G.ship.hole; }), ev('All you can cut', 12, 'gift', 0, 0, () => { G.cuts = 3; }), ev('The walls went home', 8, 'gift', () => { for (const o of G.haz) o.up = 0, o.leave = 1; }),
+    ev('Identity crisis', 14, 'ship', 0, () => api.wear(save.ship), b => { if (b % 2 === 0) api.wear(rnd() * 5 | 0); }), ev('Emoji weather', 9, 'ui', 0, 0, () => { for (let i = 0; i < 3; i++) drip(); }), ev('Pop-up season', 9, 'ui', 0, 0, b => { if (b % 2) popup(); }),
+    ev('Credits', 12, 'ui', () => credits()), ev(pick(['Game over?', 'Wait what', 'Oops']), 3, 'fake', () => fake()), ev('Pop quiz', 3, 'quiz', () => quiz()), ev('An advert', 6, 'ad', () => advert()),
   ];
-  function box(cls) { const d = document.createElement('div'); d.className = cls; $('mess').append(d); own.push(d); return d; }
-  const drop = d => { d.remove(); own = own.filter(o => o !== d); };
-  function popup() {
-    if (own.length > 2) return; const [h, t, bs] = pick(POPS), d = box('pop'), a = document.createElement('b'), p = document.createElement('p'), r = document.createElement('div'), x = document.createElement('button');
-    a.textContent = h; p.textContent = t; x.textContent = '×'; x.setAttribute('aria-label', 'Close'); x.className = 'x'; x.onclick = () => drop(d); d.append(a, x, p, r);
-    for (const [n, act] of bs) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { drop(d); react(act); }; r.append(b); }
-    d.style.left = 4 + rnd() * 26 + '%'; d.style.top = 15 + rnd() * 26 + '%'; d.style.rotate = rnd() * 8 - 4 + 'deg'; sfx('ding', .5); setTimeout(() => drop(d), 6500);
+  // a rule nobody wrote: random numbers, random name
+  function law() {
+    const a = pick(ADJ), n = pick(NOUN), roll = R(-.9, .9), size = R(.5, 1.4), sp = R(-45, 32), w = R(0, .7), z = R(-.4, .8), h = rnd() < .4 ? 1 : 0, bob = rnd() < .3 ? .7 : 0;
+    return ev(a + ' ' + n, 8 + (rnd() * 8 | 0), 'law', () => { G.roll = roll; G.size = size; G.surge = sp; fx.z = w; fy.z = z; fy.y = h; G.bob = bob; }, () => { G.roll = G.surge = G.bob = 0; G.size = 1; fx.z = fy.z = fy.y = 0; });
   }
+  const LAWS = ['roll', 'size', 'speed', 'warp', 'look', 'bob'];
+  function box(cls) { const d = document.createElement('div'); d.className = cls; $('mess').append(d); own.push(d); return d; }
+  const drop = d => { d.remove(); own = own.filter(o => o !== d); }, el = (p, tag, text) => { const e = document.createElement(tag); e.textContent = text; p.append(e); return e; };
+  function popup(def, stay = 6500) {
+    if (own.filter(o => o.className === 'pop').length > 3) return; const [h, t, bs] = def || (rnd() < .45 ? [pick(WHO) + ' ' + pick(DID), '', [[pick(YES), pick(['', '', 'light', 'gamble', 'event'])], [pick(YES), '']]] : pick(POPS)), d = box('pop');
+    el(d, 'b', h); const x = el(d, 'button', '×'); x.setAttribute('aria-label', 'Close'); x.className = 'x'; x.onclick = () => drop(d); if (t) el(d, 'p', t); const r = el(d, 'div', '');
+    for (const [n, act] of bs) el(r, 'button', n).onclick = () => { drop(d); react(act); };
+    d.style.left = 4 + rnd() * 26 + '%'; d.style.top = 17 + rnd() * 26 + '%'; d.style.rotate = rnd() * 8 - 4 + 'deg'; sfx('ding', .5); setTimeout(() => drop(d), stay); return d;
+  }
+  function quiz() { const a = 2 + (rnd() * 11 | 0), b = 2 + (rnd() * 9 | 0), ok = a * b, wrong = ok + pick([-3, -2, -1, 1, 2, 10]), two = [[String(ok), 'light'], [String(wrong), 'mines']]; if (rnd() < .5) two.reverse(); popup(['Pop quiz', `${a} × ${b}?`, two]); }
+  function advert() { const d = popup(['Advert', pick(['Tired of roads? Try falling.', 'Hull insurance. Not available to you.', 'Walls: now 20% closer.', 'Learn to steer in just 40 years.']), [['Skip in 3', '']]], 5200); if (!d) return; const b = d.querySelector('div button'); b.disabled = true; let n = 3; const k = setInterval(() => { b.textContent = --n > 0 ? 'Skip in ' + n : 'Skip'; if (n <= 0) { b.disabled = false; clearInterval(k); } }, 900); }
+  function credits() { const d = box('credits'), jobs = ['Directed by', 'Walls by', 'Bad ideas', 'Stunt thumb', 'Catering', 'Legal threats', 'Goose wrangler', 'Black hole lighting', 'Lost property', 'Sound of doors']; for (let i = 0; i < 10; i++) { el(d, 'small', jobs[i]); el(d, 'b', pick([...WHO.slice(1), 'You', 'Nobody', 'You again'])); } setTimeout(() => drop(d), 7000); }
+  function drip() { const d = box('drip'); d.textContent = pick(RAIN); d.style.left = rnd() * 92 + '%'; d.style.fontSize = R(26, 92) + 'px'; d.style.animationDuration = R(1.4, 3.2) + 's'; d.style.setProperty('--r', R(-500, 500) + 'deg'); setTimeout(() => drop(d), 3200); }
   function react(act) {
     if (act === 'gamble') act = rnd() < .5 ? 'light' : 'mines';
     if (act === 'light') { G.lights += 15; toast('+15 light'); sfx('full', .4); }
-    if (act === 'mines') { toast('It was a trap'); sfx('laugh', .9); for (let i = 0; i < 4; i++) mine({ x: rnd() * 12 - 6, r: 130 + i * 24, up: 8, v: .3 }); }
+    if (act === 'mines') { toast('It was a trap'); sfx('laugh', .9); for (let i = 0; i < 4; i++) mine({ x: R(-6, 6), r: 130 + i * 24, up: 8, v: .3 }); }
+    if (act === 'event') start(rnd() < .5 ? law() : pick(EV)); if (act === 'popup') { popup(); popup(); }
     if (act === 'rick') { api.pause(); open('https://www.youtube.com/watch?v=dQw4w9WgXcQ', '_blank', 'noopener'); }
   }
-  function fake() { const [h, s, t] = pick(FAKES), d = box('fake'); for (const [tag, v] of [['h2', h], ['strong', s], ['p', t]]) { const e = document.createElement(tag); e.textContent = v; d.append(e); } G.inv = Math.max(G.inv, 2.4); sfx('glitch', .8); setTimeout(() => drop(d), 1300); }
-  function speak() { try { const s = window.speechSynthesis; if (!s || save.mute || !s.getVoices().length) return false; const u = new SpeechSynthesisUtterance(pick(LINES)); u.lang = 'en'; u.pitch = 0; u.rate = .55; u.volume = 1; s.cancel(); s.speak(u); return true; } catch (e) { return false; } }
+  function fake(def) { const [h, s, t] = def || pick(FAKES), d = box('fake'); d.style.background = pick(['#0b2bd8', '#b0101c', '#0c0c0c', '#0a6b3d']); el(d, 'h2', h); el(d, 'strong', s); el(d, 'p', t); G.inv = Math.max(G.inv, 2.4); sfx('glitch', .8); setTimeout(() => drop(d), 1300); }
+  function speak() { try { const s = window.speechSynthesis; if (!s || save.mute || !s.getVoices().length) return false; const u = new SpeechSynthesisUtterance(pick(LINES)); u.lang = 'en'; u.pitch = pick([0, 0, .1, 2]); u.rate = R(.45, .8); s.cancel(); s.speak(u); return true; } catch (e) { return false; } }
   function jump() { const c = face(), d = box('jump'); d.append(c); G.inv = Math.max(G.inv, 2); sfx(pick(['scream', 'shriek']), 1); G.shake = 1.6; api.buzz([200, 40, 200]); setTimeout(() => drop(d), 720); }
+  function halt(e) { e.off(); live = live.filter(o => o !== e); }
+  function start(e, quietly) { for (const o of live.slice()) if (o.g === e.g || e.g === 'law' && LAWS.includes(o.g) || o.g === 'law' && LAWS.includes(e.g)) halt(o); e.end = G.b + e.d; live.push(e); last = [e.n, ...last].slice(0, 9); e.on(); if (!quietly) flash(e.n, 1.3); }
+  function pre(b) { // the 5% stage: one small taste of each thing, with an explanation
+    const k = b - G.preAt, bar = $('pre'); bar.hidden = false; bar.firstElementChild.textContent = 'Loading the last stage: ' + Math.min(5, 1 + (k / 6 | 0)) + '%'; bar.lastElementChild.style.setProperty('--f', Math.min(5, 1 + k / 6) + '%');
+    if (k === 1) flash('5% stage', 1.8);
+    if (k === 5) popup(['This is a pop-up', 'Close it, or ignore it. Some help you. Some lie.', [['Got it', 'light']]]);
+    if (k === 13) { start(ev('Upside down', 6, 'roll', ...set(G, 'roll', Math.PI, 0))); toast('Steering still matches the screen'); }
+    if (k === 21) { G.eye = 1; sfx('whisper', .9); toast('It knows you’re here'); }
+    if (k === 25) fake(['Game over?', '5%', 'Fake screens can’t hurt you.']);
+    if (k === 29) { G.eye = 0; flash('That was 5%', 2); sfx('laugh', 1); }
+    if (k >= 34) { bar.hidden = true; G.pre = 0; save.pre = 1; api.begin(); t0 = b; next = b + 2; pop = b + 5; note = b + 4; scare = b + 16; flash('Anything', 1.6); }
+  }
   return {
-    get name() { return ev && ev[0]; }, EV, start(e) { if (ev) ev[3](); ev = e; end = G.b + e[1]; lastName = e[0]; e[2](); flash(e[0], 1.3); }, popup, jump, fake, speak,
+    EV, law, start, popup, jump, fake, speak, quiz, credits, get live() { return live; },
     beat(b) {
-      if (ev && ev[4]) ev[4](b); if (ev && b >= end) { ev[3](); ev = null; next = b + 3 + (rnd() * 4 | 0); }
-      if (!ev && b >= next) { const o = EV.filter(e => e[0] !== lastName); this.start(pick(o)); sfx(pick(['glitch', 'horn', 'laugh']), .55); }
-      if (b >= look) { look = b + 8 + (rnd() * 3 | 0) * 4; G.look = rnd() * 6 | 0; G.trk = 1 + (rnd() * 6 | 0); }
-      if (b >= pop) { pop = b + 8 + (rnd() * 9 | 0); popup(); } if (b >= note) { note = b + 9 + (rnd() * 10 | 0); toast(pick(NOTES)); }
-      if (b >= scare) { scare = b + 22 + (rnd() * 22 | 0); const k = rnd(); if (k < .45 && save.scare) jump(); else if (k < .75 && speak()) sfx('whisper', .5); else sfx(pick(['roar', 'roar2', 'laugh', 'shriek']), .95); }
+      if (G.pre) return pre(b);
+      for (const e of live.slice()) { if (e.beat) e.beat(b); if (b >= e.end) halt(e); }
+      if (b >= next) { const depth = (b - t0) / 60; // deeper runs stack more events, closer together
+        const n = 1 + (rnd() < .25 + depth * .15) + (depth > 2 && rnd() < .35); for (let i = 0; i < n; i++) start(rnd() < .3 ? law() : pick(EV.filter(e => !last.includes(e.n))), i > 0); if (n > 1) toast('Plus: ' + live[live.length - 1].n); sfx(pick(['glitch', 'horn', 'laugh', 'ding', 'whisper', 'full']), .5); next = b + Math.max(4, 9 - depth) + (rnd() * 6 | 0); }
+      if (b >= look) { look = b + 4 * (1 + (rnd() * 4 | 0)); if (rnd() < .75) G.look = rnd() * 6 | 0; if (rnd() < .55) G.trk = pick([1, 2, 3, 4, 5, 6, 7, 8]); }
+      if (b >= pop) { pop = b + 7 + (rnd() * 9 | 0); popup(); } if (b >= note) { note = b + 8 + (rnd() * 10 | 0); toast(rnd() < .5 ? pick(NOTES) : pick(WHO) + ' ' + pick(DID)); }
+      if (b >= scare) { scare = b + 18 + (rnd() * 24 | 0); const k = rnd(); if (k < .4 && save.scare) jump(); else if (k < .72 && speak()) sfx('whisper', .5); else sfx(pick(['roar', 'roar2', 'laugh', 'shriek']), .95); }
     },
-    stop() { if (ev) ev[3](); ev = null; own.slice().forEach(drop); try { window.speechSynthesis?.cancel(); } catch (e) {} },
+    stop() { live.slice().forEach(halt); G.eye = 0; own.slice().forEach(drop); $('pre').hidden = true; try { window.speechSynthesis?.cancel(); } catch (e) {} },
   };
 }
 

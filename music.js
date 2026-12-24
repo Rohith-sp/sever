@@ -2,6 +2,7 @@
 import { bank, render } from './sfx.js';
 export { render };
 export let ac = null;
+let trimmed = 0;
 let fx, eng, trim, pump, dl, out, lp, dry, echo, muted = false;
 export const setMute = m => { muted = m; if (ac) out.gain.setTargetAtTime(m ? 0 : .85, ac.currentTime, .03); };
 export function wake() {
@@ -26,7 +27,7 @@ function shot(name, t, vol = 1, { rate = 1, pan = 0, to = fx, len = 0, ec = 0, s
 
 /* ---- the soundtrack: a menu piece, one track per zone and one for the Wardens ----
    c.p sixteenth in the bar, c.b bar, c.s seconds per sixteenth, c.x energy 0 (breakdown) to 2 (full) */
-export const TRACKS = ['Idle Orbit', 'Ember Drive', 'Ice Breaks', 'Acid Raga', 'Redline Phonk', 'Horizon Rave', 'Warden'];
+export const TRACKS = ['Idle Orbit', 'Ember Drive', 'Ice Breaks', 'Acid Raga', 'Redline Phonk', 'Horizon Rave', 'Warden', 'Dhol Reactor', 'Toccata Overload'];
 const hit = (pat, p) => { const v = pat[p % pat.length]; return v === 'x' ? 1 : v === 'o' ? .45 : 0; };
 const st = (n, base) => 2 ** ((n - base) / 12);
 const drum = (n, t, v, o) => shot(n, t, v, { to: dry, ...o });
@@ -91,14 +92,27 @@ const PLAY = [
     if (c.p === 0 && c.b % 2 === 0) { syn('stab', c.t, r + 24, .5, 0, { ec: 1 }); syn('stab', c.t, r + 12, .5); } if (c.b % 2 && (c.p === 10 || c.p === 13)) syn('stab', c.t, r + (c.p === 13 ? 25 : 24), .34, c.s * 1.5, { ec: 1 });
     if (c.p % 4 === 0 && c.b % 4 > 1) shot('bell', c.t, .14, { rate: st(r + 48 + [0, 1, 6, 1][c.p / 4], 69), to: pump, len: .3, ec: 1 });
   },
+  c => { // Dhol Reactor: the bhangra chaal swung hard over a sub drop, with a tumbi riff
+    const sw = c.p % 2 ? c.s * .22 : 0, t = c.t + sw, L = c.b % 4 === 3 ? 'x..x..x.x.x.xx.x' : 'x..x..x...x..x..', Rr = c.b % 4 === 3 ? 'x.xxx.xxx.xxxxxx' : 'x.xxx.xxx.xxx.xx', r = [38, 38, 43, 36][(c.b >> 1) % 4];
+    if (hit(L, c.p)) kick('dholL', t, .85, .35, .15); if (hit(Rr, c.p)) drum('dholR', t, c.p % 4 ? .24 : .42, { rate: c.p % 8 === 6 ? 1.12 : 1, pan: .25 }); if (c.p % 4 === 0) drum('kick', c.t, .5); if (c.x && c.p % 8 === 4) drum('clap', c.t, .5); if (c.p % 4 === 2) drum('open', c.t, .15);
+    if (c.x && hit('x.....x...x.....', c.p)) bass(c.x > 1 && c.b % 4 === 3 ? 'gr1' : 'reese', c.t, r - 5, .5, c.s * 3.4, { slide: c.p === 10 ? 1.5 : 0 });
+    const T = [[12, null, 12, 15, null, 12, 10, null, 12, null, 7, null, 10, null, 12, null], [12, null, 12, 15, null, 17, 15, null, 12, 10, 7, null, 5, null, 7, null]][(c.b >> 1) % 2]; if (T[c.p] !== null) { shot('tumbi', t, .34, { rate: st(62 + T[c.p] - 12, 69), to: pump, ec: 1 }); if (c.x > 1) shot('tumbi', t, .16, { rate: st(62 + T[c.p], 69), to: pump, pan: -.5 }); }
+    if (c.x > 1 && hit('x.....x.....x...', c.p)) syn('stab', c.t, r + 24, .3, c.s * 1.6, { ec: 1 }); if (c.p === 0 && c.b % 2 === 0) { syn('pad', c.t, r + 12, .12, c.s * 32); syn('pad', c.t, r + 19, .1, c.s * 32); }
+  },
+  c => { // Toccata Overload: haunted-castle harpsichord run through a gabber machine
+    const r = [38, 43, 36, 41, 34, 40, 45, 45][c.b % 8], q = [[0, 3, 7], [0, 3, 7], [0, 4, 7], [0, 4, 7], [0, 4, 7], [0, 3, 6], [0, 4, 7], [0, 4, 7]][c.b % 8], up = c.b % 16 > 7, seq = up ? [2, 1, 0, 1, 2, 1, 0, 1, 3, 2, 1, 2, 3, 2, 1, 0] : [0, 1, 2, 3, 2, 1, 0, 1, 2, 3, 4, 3, 2, 1, 2, 0], N = k => r + 24 + q[k % 3] + 12 * (k / 3 | 0);
+    syn('harp', c.t, N(seq[c.p]), c.p % 4 ? .24 : .34, c.s * 2.4, { pan: Math.sin(c.i * .8) * .4, ec: 1 }); if (c.x > 1) { syn('harp', c.t + c.s / 2, N(seq[(c.p + 5) % 16]) + 12, .13, c.s, { pan: -.5 }); }
+    if (c.x ? c.p % 4 === 0 : c.p === 0) kick(c.x ? 'gab' : 'kick', c.t, .6, .2, .15); if (c.x && c.p % 4 === 2) bass('reese', c.t, r - 12, .42, c.s * 1.6); if (c.x && c.p % 8 === 4) drum('sn', c.t, .5); drum('hat', c.t, c.p % 2 ? .08 : .15); if (c.x > 1 && hit('..x..x......x.xx', c.p)) drum('sn', c.t, .22, { rate: 1.3 });
+    if (c.p === 0) { chord('pad', c.t, q.map(k => r + 12 + k), .15, c.s * 16); if (c.b % 4 === 0) syn('stab', c.t, r + 12, .4, 0, { ec: 1 }); } if (c.b % 8 === 7 && c.p > 7) syn('harp', c.t, 69 + 24 - (c.p - 8) * 1, .3, c.s * 2, { ec: 1 });
+  },
 ];
 let lastTrack = -1;
 export function step(i, t, { track = 0, s = .12, calm = false } = {}) { // i counts sixteenths from the start of the zone
-  const p = ((i % 16) + 16) % 16, b = Math.max(0, i >> 4), big = track > 0 && track < 6, brk = big && b % 16 > 7 && b % 16 < 10, x = track === 0 || calm ? 0 : track === 6 ? 2 : b < 1 || brk ? 0 : b < 6 ? 1 : 2;
-  if (track !== lastTrack) { if (lastTrack >= 0 && track) drum('crash', t, .4); lastTrack = track; trim.gain.setTargetAtTime([1, .96, .74, .84, .64, .68, .58][track], t, .03); dl.delayTime.setTargetAtTime(Math.min(.9, s * 3), t, .02); }
+  const p = ((i % 16) + 16) % 16, b = Math.max(0, i >> 4), big = track > 0 && track !== 6, brk = big && b % 16 > 7 && b % 16 < 10, x = track === 0 || calm ? 0 : track === 6 ? 2 : b < 1 || brk ? 0 : b < 6 ? 1 : 2;
+  if (track !== lastTrack) { if (lastTrack >= 0 && track) drum('crash', t, .4); lastTrack = track; trim.gain.setTargetAtTime([1, .96, .74, .84, .64, .68, .58, .74, .66][track], t, .03); dl.delayTime.setTargetAtTime(Math.min(.9, s * 3), t, .02); }
   else if (big && p === 0 && (b === 1 || b % 16 === 10)) drum('crash', t, .36);
   if (big && !calm && p === 0 && (b === 0 || b % 16 === 9)) drum('rise', t, .3, { rate: 3.3 / (s * 16) });
-  if (i >= 0 || !big) PLAY[calm ? 0 : track]({ i: Math.max(0, i), p, b, t, s, x });
+  if (trimmed) return; if (i >= 0 || !big) PLAY[calm ? 0 : track]({ i: Math.max(0, i), p, b, t, s, x });
 }
 const on = () => ac && !muted && ac.state === 'running', now = () => ac.currentTime;
 let run = 0, runT = 0;
@@ -106,6 +120,7 @@ const duck = (depth, hold, back) => { const g = dry.gain, t = now(); g.cancelSch
 const filt = (f, k, at = 0) => { const p = lp.frequency, t = now() + at; if (!at) p.cancelScheduledValues(t); p.setTargetAtTime(f, t, k); };
 const play = (n, v, o) => on() && shot(n, now(), v, o);
 export const sfx = {
+  hush(v) { if (ac) { trimmed = v; pump.gain.cancelScheduledValues(now()); } },
   orb(x) { if (!on()) return; const t = now(); run = t - runT < .6 ? Math.min(run + 1, 11) : 0; runT = t; play('orb', .34, { rate: 2 ** ([0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24, 27][run] / 12 - .5), pan: x / 9 }); },
   cut() { if (!on()) return; play('cut', 1); duck(.18, .3, .22); filt(300, .05); filt(18000, .3, .35); },
   open() { if (!on()) return; play('hole', .9); duck(.4, .5, .5); filt(620, .25); },

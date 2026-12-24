@@ -1,7 +1,7 @@
 import * as T from './gl.js';
 import * as X from './shaders.js';
 import * as M from './music.js';
-import { ZONES, SHIPS, MISSIONS } from './data.js';
+import { ZONES, SHIPS, MISSIONS, WHY } from './data.js';
 import { director } from './chaos.js';
 
 /* Sever
@@ -9,7 +9,7 @@ import { director } from './chaos.js';
 const U = 22, C = U * 4, LOOP = 32, REC = 8, CITY = 360;
 const $ = i => document.getElementById(i), rnd = Math.random, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, k) => a + (b - a) * k;
 const ease = k => k * k * (3 - 2 * k), LANE = i => -5.8 + i * 2.9;
-const save = (() => { let d = { best: 0, echo: null, mute: false, cutOk: 0, holeOk: 0, light: 0, own: [0], ship: 0, reach: 0, count: {}, done: [], day: '', dayBest: 0, quiet: false, track: 0, scare: null, still: false, sens: 1, gfx: 0 }; try { Object.assign(d, JSON.parse(localStorage.sever || '{}')); } catch (e) {} return d; })();
+const save = (() => { let d = { best: 0, echo: null, mute: false, cutOk: 0, holeOk: 0, light: 0, own: [0], ship: 0, reach: 0, count: {}, done: [], day: '', dayBest: 0, quiet: false, track: 0, scare: null, tut: 0, pre: 0, found: [], fails: {}, still: false, sens: 1, gfx: 0 }; try { Object.assign(d, JSON.parse(localStorage.sever || '{}')); } catch (e) {} return d; })();
 const store = () => { try { localStorage.sever = JSON.stringify(save); } catch (e) {} };
 const buzz = p => { if (!save.still && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
 
@@ -18,7 +18,7 @@ let G, mode = 'title';
 let gs0 = 1; const gr = () => { gs0 = gs0 + 0x6D2B79F5 | 0; let t = Math.imul(gs0 ^ gs0 >>> 15, 1 | gs0); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 function reset(auto, zone = 0, seed = 0) {
   const ship = SHIPS[save.ship]; gs0 = seed || (rnd() * 1e9 | 0);
-  G?.c?.stop(); G = { auto, roll: 0, rev: 0, size: 1, surge: 0, eye: 0, look: 5, trk: 5, c: null, zone, zb: 0, ship, max: ship.hull, daily: !!seed, boss: null, chain: 0, near: 0, holes: 0, ncut: 0, lights: 0, wardens: 0, fed: 0, clean: 0, cleanBest: 0, chainBest: 1, b: 0, bpm: 126, ts: 1, D: 0, x: 0, tx: 0, vx: 0, y: 0, score: 0, hull: ship.hull, inv: 0, cuts: 3, orbs: 0, sev: 0, crushed: 0, killed: 0,
+  G?.c?.stop(); M.sfx.hush(0); G = { auto, pre: 0, preAt: 0, tut: null, steerK: 1, homing: 0, fps: 0, bob: 0, wrong: 0, hush: 0, q: {}, hits: [], idle: 0, roll: 0, rev: 0, size: 1, surge: 0, eye: 0, look: 5, trk: 8, c: null, zone, zb: 0, ship, max: ship.hull, daily: !!seed, boss: null, chain: 0, near: 0, holes: 0, ncut: 0, lights: 0, wardens: 0, fed: 0, clean: 0, cleanBest: 0, chainBest: 1, b: 0, bpm: 126, ts: 1, D: 0, x: 0, tx: 0, vx: 0, y: 0, score: 0, hull: ship.hull, inv: 0, cuts: 3, orbs: 0, sev: 0, crushed: 0, killed: 0,
     haz: [], coins: [], gaps: [], ech: [], rec: new Float32Array(LOOP * REC), ri: -1, loop: 0, gen: 0, lane: 2, lastGap: 0,
     cut: null, cityOff: 0, cityCut: null, hole: null, shake: 0, kickCam: 0, flash: 0, hit: 0, wave: 0, dead: 0, t: 0, slow: false };
   if (!auto && save.echo) G.ech.push({ rec: save.echo, i: 0, born: 4, soft: 1 });
@@ -27,11 +27,11 @@ const tempo = () => Math.min(172, 124 + G.zone * 8 + Math.min(4, (G.b - G.zb) / 
 const rel = d => { const c = G.cut; let r = d - G.D; if (c && d >= c.d1) r -= C * ease(c.p); return r; };
 
 function genBar() {
-  const rnd = gr, n = G.gen / 4, zq = (G.gen - G.zb) / 32, Z = G.zone, L = Z + Math.max(0, zq), quiet = zq > 1.85 && !(G.boss && G.boss.dead), at = b => (G.gen + b) * U;
+  const rnd = gr, n = G.gen / 4, zq = G.pre ? 0 : (G.gen - G.zb) / 32, Z = G.pre ? 1 : G.zone, L = Z + Math.max(0, zq), quiet = zq > 1.85 && !(G.boss && G.boss.dead), at = b => (G.gen + b) * U;
   const block = (b, i, o) => G.haz.push({ k: 'b', d: at(b), x: LANE(i), w: 2.5, h: 2.6 + rnd() * 2.6, z: 1.6, s: rnd(), ...o });
   const walk = m => { G.lane = clamp(G.lane + (rnd() * (2 * m + 1) | 0) - m, 0, 4); return G.lane; };
   const coins = (a, b, la, lb) => { for (let i = 0; i < 4; i++) { const k = i / 4; G.coins.push({ d: at(lerp(a, b, k)), x: LANE(la) + (LANE(lb) - LANE(la)) * ease(k), s: rnd() }); } };
-  const calm = G.auto ? 1 : 2; if (G.menu) { G.gen += 4; return; }
+  const calm = G.auto ? 1 : 2; if (G.menu || G.tut) { G.gen += 4; return; }
   if (quiet) { coins(0, 2, G.lane, walk(2)); coins(2, 4, G.lane, walk(2)); if (n % 2) block(3, gr() * 5 | 0); }
   else if (n < calm) { coins(2, 4, 2, 1); }
   else if (n - G.lastGap >= (L > 2 ? 2 : 3) && n >= calm + 1 && (n - G.lastGap >= 5 || rnd() < .55)) { G.lastGap = n; G.gaps.push({ a: at(1), b: at(2.5) }); }
@@ -75,19 +75,22 @@ const HR = 58, HY = 11;
 function wound() {                      // the Warden loses a third of its ring and is thrown back up the road
   const w = G.boss; w.hp--; w.stun = 5; w.hurt = 1; burst(0, 8, w.r, 50, 44, HOT, 1, .8); burst(0, 8, w.r, 30, 30, DARK, 0, 1.6);
   if (w.hp > 0) { if (!G.auto) flashMsg(w.hp + (w.hp > 1 ? ' cuts' : ' cut') + ' to go', 1); return; }
-  w.dead = 1; G.wardens++; add2(5000); G.lights += 40; G.hull = G.max; G.flash = 1; G.wave = 1; G.shake = 2.4; burst(0, 8, w.r, 110, 70, HOT, 1, 1.2);
+  w.dead = 1; G.wardens++; if (G.tut) { G.flash = .7; G.wave = 1; M.sfx.nova(); burst(0, 8, w.r, 110, 70, HOT, 1, 1.2); return; } add2(5000); G.lights += 40; G.hull = G.max; G.flash = 1; G.wave = 1; G.shake = 2.4; burst(0, 8, w.r, 110, 70, HOT, 1, 1.2);
   if (!G.auto) { M.sfx.nova(); buzz([60, 40, 60, 40, 240]); }
-  const z = G.zone = Math.min(5, G.zone + 1); G.zb = Math.ceil(G.b / 4) * 4; if (!G.auto) { if (!G.daily) save.reach = Math.max(save.reach, G.zone); store(); flashMsg('Warden down\n' + ZONES[z].n, 2.4); if (z === 5 && save.scare === null) { store(); return warn(); } if (ZONES[z].tip) setTimeout(() => toast(ZONES[z].tip), 2600); }
+  advance('Warden down');
+}
+function advance(how) {
+  const was = G.zone, z = G.zone = Math.min(5, G.zone + 1); G.zb = Math.ceil(G.b / 4) * 4; G.q = {}; G.idle = 0; if (z === 5 && was < 5) { G.pre = 1; G.preAt = Math.floor(G.b); } if (!G.auto) { if (!G.daily) save.reach = Math.max(save.reach, G.zone); store(); flashMsg(how + '\n' + (G.pre ? '???' : ZONES[z].n), 2.4); if (z === 5 && save.scare === null) { store(); return warn(); } if (ZONES[z].tip && z < 5) setTimeout(() => toast(ZONES[z].tip), 2600); }
 }
 function warden(db) {
-  const w = G.boss; if (!w) { if (!G.menu && G.b - G.zb >= 64) { G.boss = { hp: 3 + (G.zone / 5 | 0), full: 3 + (G.zone / 5 | 0), r: 330, t: 0, shot: 0, a: 0 }; if (!G.auto) { M.sfx.hunt(); flashMsg('Warden', 1.6); } } return; }
+  const w = G.boss; if (!w) { if (!G.menu && !G.tut && !G.pre && G.b - G.zb >= 64) { G.boss = { hp: 3 + (G.zone / 5 | 0), full: 3 + (G.zone / 5 | 0), r: 330, t: 0, shot: 0, a: 0 }; if (!G.auto) { M.sfx.hunt(); flashMsg('Warden', 1.6); } } return; }
   if (w.dead) { w.dead += db; w.r += db * 40; if (w.dead > 9) G.boss = null; return; }
   w.t += db; w.a += db * (w.stun ? 2.4 : .55); w.hurt = Math.max(0, (w.hurt || 0) - db); if (w.stun) { w.stun = Math.max(0, w.stun - db); if (!w.stun) w.t = 0; }
   const dive = !w.stun && w.t % 8 > 3.2, want = w.stun ? U * 11 : dive ? U * 3 : U * 6.6; w.r += (want - w.r) * Math.min(1, db * (dive ? 1.6 : 1.1)); w.y = lerp(w.y || 14, dive ? 7.5 : 11, Math.min(1, db));
   const s = Math.floor(w.t / (G.zone > 2 ? 1 : 2)); if (!w.stun && w.t > 3 && s !== w.shot) { w.shot = s; const n = 1 + (G.zone > 0 && s % 2) + (G.zone > 3); for (let i = 0; i < n; i++) G.haz.push({ k: 'm', d: G.D + w.r, x: clamp(G.x + (i ? (i % 2 ? 4.4 : -4.4) : 0), -6.4, 6.4), w: 1.5, h: 1.6, z: .8, s: rnd(), y: 1, up: 6, v: .75, hot: 1 }); if (!G.auto) M.sfx.slam(0); }
 }
 function hurt(why) {
-  if (G.inv > 0 || G.dead) return; G.hull--; G.chain = 0; G.clean = -1; G.inv = 2.2; G.hit = 1; G.shake = 1.2; if (!G.auto) { M.sfx.hit(); buzz(160); } burst(G.x, 1, 0, 16, 20, HOT, 1, .3);
+  if (G.inv > 0 || G.dead) return; if (!G.auto) toast((G.tut ? 'That was ' : '-1 hull: ') + WHY[why][2]); if (G.tut) { G.tut.hit++; G.inv = 1.6; G.hit = 1; G.shake = .8; M.sfx.hit(); buzz(90); return; } G.hits.push(why); G.hull--; G.chain = 0; G.clean = -1; G.inv = 2.2; G.hit = 1; G.shake = 1.2; if (!G.auto) { M.sfx.hit(); buzz(160); } burst(G.x, 1, 0, 16, 20, HOT, 1, .3);
   if (G.hull <= 0) { G.dead = .001; G.c?.stop(); G.why = why; if (!G.auto) { msgT = 0; $('msg').className = ''; M.sfx.die(); } burst(G.x, 1, 0, 60, 34, HOT, 1, .5); burst(G.x, 1, 0, 30, 24, DARK, 0, .8); G.flash = 1; }
 }
 const lead = e => { const want = U * (2.3 + e.i * .85), k = clamp((G.b - e.born) / 3, 0, 1); return lerp(320, want, 1 - (1 - k) ** 3); };
@@ -105,18 +108,19 @@ const spot = (o, k) => o.mv ? clamp(o.x0 + Math.sin((G.b + k) * Math.PI / 4) * 2
 let kick = 0, lastBeat = -1;
 export function update(dt) {
   const g = G; g.t += dt; if (g.auto) pilot(dt);
-  if (g.zone === 5 && !g.menu && !g.dead) { if (!g.c) g.c = chaos(); if (g.b - g.zb > 2 && Math.floor(g.b) !== g.cb) { g.cb = Math.floor(g.b); g.c.beat(g.cb); } }
-  const wantSlow = !g.auto && !save.cutOk && !g.dead && !g.cityCut && g.cuts >= 1 && !g.menu && !!ready() && ready().a - g.D < U * 1.7; g.slow = wantSlow;
+  if (g.zone === 5 && !g.menu && !g.dead && !g.tut) { if (!g.c) g.c = chaos(); if ((g.pre || g.b - g.zb > 2) && Math.floor(g.b) !== g.cb) { g.cb = Math.floor(g.b); g.c.beat(g.cb); } }
+  if (g.tut) tutor(); else if (!g.auto && !g.menu && !g.dead && !g.daily) secrets();
+  const wantSlow = g.tut && tutSlow() || !g.auto && !save.cutOk && !g.dead && !g.cityCut && g.cuts >= 1 && !g.menu && !!ready() && ready().a - g.D < U * 1.7; g.slow = wantSlow;
   g.ts += ((g.dead ? Math.max(.12, 1 - g.dead * 1.1) : wantSlow ? .1 : 1) - g.ts) * Math.min(1, dt * 9);
   g.bpm += (tempo() - g.bpm) * Math.min(1, dt); const db = dt * g.bpm / 60 * g.ts, D0 = g.D; g.b += db; g.D += db * U; if (!g.dead) g.score += db * 10 * mul(); warden(db);
-  for (const o of g.haz) { if (o.v) { o.d -= db * U * o.v; if (o.up > 0) o.up = Math.max(0, o.up - db * 4); } if (o.mv || o.sl) { if (o.x0 === undefined) o.x0 = o.x; o.x = spot(o, 0); } }
+  for (const o of g.haz) { if (g.homing && o.k === 'b' && !o.mv && !o.sl && o.d - g.D > U * 1.1) o.x = clamp(o.x + clamp(g.x - o.x, -1, 1) * g.homing * db, -6.4, 6.4); if (o.leave) { o.lift = (o.lift || 0) + db * 9; if (o.lift > 40) o.dead = 1; } if (o.v) { o.d -= db * U * o.v; if (o.up > 0) o.up = Math.max(0, o.up - db * 4); } if (o.mv || o.sl) { if (o.x0 === undefined) o.x0 = o.x; o.x = spot(o, 0); } }
   kick = Math.exp(-(g.b % 1) * 4.2); const bi = Math.floor(g.b); if (bi !== lastBeat) { lastBeat = bi; g.cuts = Math.min(3, g.cuts + 1 / g.ship.cut); }
   while (g.gen * U < g.D + 420) genBar();
   // steering
-  const ox = g.x; if (!g.dead) { g.x += (g.tx - g.x) * Math.min(1, dt * 17 * g.ship.steer); g.x = clamp(g.x, -6.9, 6.9); } g.vx = lerp(g.vx, (g.x - ox) / Math.max(dt, .001), Math.min(1, dt * 12));
+  const ox = g.x; if (!g.dead) { g.x += (g.tx - g.x) * Math.min(1, dt * 17 * g.ship.steer * g.steerK); g.x = clamp(g.x, -6.9, 6.9); } g.vx = lerp(g.vx, (g.x - ox) / Math.max(dt, .001), Math.min(1, dt * 12));
   // remember this lap; turn finished laps into riders
-  const ri = (g.b * REC | 0); while (g.ri < ri) { g.ri++; if (g.ri > 0 && g.ri % (LOOP * REC) === 0) { g.loop++; g.clean = g.clean < 0 ? 0 : g.clean + 1; g.cleanBest = Math.max(g.cleanBest, g.clean); g.ech.push({ rec: Array.from(g.rec), i: 0, born: g.b, soft: 0 }); g.ech = g.ech.filter(e => !e.dead).slice(-3); g.ech.forEach((e, i) => { e.i = g.ech.length - 1 - i; e.soft = 0; }); if (!g.auto) { if (g.loop < 2 || !g.boss) { M.sfx.hunt(); flashMsg('Your last lap\nis hunting you', 1.7); } if (g.hull < g.max) g.hull++; } } g.rec[g.ri % (LOOP * REC)] = Math.round(g.x * 100) / 100; }
-  for (const e of g.ech) if (!e.dead && g.b > e.born + 4 && !e.soft && !g.boss && !g.menu) { const s = Math.floor(g.b / 2 + e.i * .5); if (s !== e.last) { if (e.last !== undefined) { const d = g.D + lead(e); if (!g.gaps.some(q => d > q.a - 4 && d < q.b + 4)) g.haz.push({ k: 'm', d, x: ex(e), w: 1.5, h: 1.6, z: .8, s: rnd(), y: 1 }); } e.last = s; } }
+  const ri = (g.b * REC | 0); while (g.ri < ri) { g.ri++; if (g.ri > 0 && g.ri % (LOOP * REC) === 0 && !g.tut) { g.loop++; g.clean = g.clean < 0 ? 0 : g.clean + 1; g.cleanBest = Math.max(g.cleanBest, g.clean); g.ech.push({ rec: Array.from(g.rec), i: 0, born: g.b, soft: 0 }); g.ech = g.ech.filter(e => !e.dead).slice(-3); g.ech.forEach((e, i) => { e.i = g.ech.length - 1 - i; e.soft = 0; }); if (!g.auto) { if (g.loop < 2 || !g.boss) { M.sfx.hunt(); flashMsg('Your last lap\nis hunting you', 1.7); } if (g.hull < g.max) g.hull++; } } g.rec[g.ri % (LOOP * REC)] = Math.round(g.x * 100) / 100; }
+  for (const e of g.ech) if (!e.dead && g.b > e.born + 4 && !e.soft && (!g.boss || g.tut) && !g.menu) { const s = Math.floor(g.b / 2 + e.i * .5); if (s !== e.last) { if (e.last !== undefined) { const d = g.D + lead(e); if (!g.gaps.some(q => d > q.a - 4 && d < q.b + 4)) g.haz.push({ k: 'm', d, x: ex(e), w: 1.5, h: 1.6, z: .8, s: rnd(), y: 1 }); } e.last = s; } }
   // the cut slams shut
   if (g.cut) { g.cut.p += dt / .17; if (g.cut.p >= 1) { const e = g.cut.d1; g.cut = null; for (const l of [g.haz, g.coins]) for (const o of l) if (o.d >= e) o.d -= C; for (const q of g.gaps) { if (q.a >= e) q.a -= C; if (q.b >= e) q.b -= C; } g.gen -= 4; g.lastGap -= 1; g.shake = 1.5; g.flash = Math.max(g.flash, .16); burst(-7, .3, U, 14, 26, HOT, 1, .3); burst(7, .3, U, 14, 26, HOT, 1, .3); } }
   if (g.cityCut) { g.cityCut.p = Math.min(1, g.cityCut.p + dt / .17); if (g.D > g.cityCut.a + 30) { g.cityOff += C; g.cityCut = null; } }
@@ -128,14 +132,14 @@ export function update(dt) {
   for (const o of g.haz) if (o.suck) { o.suck += db * .75; if (o.suck >= 1 && !o.dead) { o.dead = 1; if (!g.auto) M.sfx.crush(0, .6); g.fed++; add2(100); if (g.hole) g.hole.n++; } }
   // contact
   if (!g.dead) {
-    for (const o of g.haz) { if (o.dead || o.suck) continue; const r = o.d - g.D, was = o.d - D0;
+    for (const o of g.haz) { if (o.dead || o.suck || o.leave) continue; const r = o.d - g.D, was = o.d - D0;
       if (o.ham && !o.hitG && r < U * 1.05) { o.hitG = 1; if (r > 0) { g.shake = Math.max(g.shake, .3); if (!g.auto) M.sfx.slam(o.x - g.x); burst(o.x, .2, r, 4, 12, HOT, 1, .22); } }
-      if (was > -(o.z / 2 + .6) && r < o.z / 2 + 1.7 && Math.abs(o.x - g.x) < o.w / 2 + .72 * g.size) { o.by = 1; hurt(o.hot ? 'The Warden got you.' : o.k === 'm' ? 'Your own mine got you.' : 'You hit a wall.'); smash(o); } }
+      if (was > -(o.z / 2 + .6) && r < o.z / 2 + 1.7 && Math.abs(o.x - g.x) < o.w / 2 + .72 * g.size) { o.by = 1; hurt(o.ball ? 'ball' : o.rnd ? 'trap' : o.hot ? 'shot' : o.k === 'm' ? 'mine' : o.ham ? 'ham' : o.mv ? 'mv' : o.sl ? 'sl' : 'wall'); smash(o); } }
     for (const o of g.haz) if (!o.by && !o.dead && !o.suck && o.d < g.D) { o.by = 1; const gap = Math.abs(o.x - g.x) - o.w / 2 - .72 * g.size; if (gap < 2.6 && !g.auto) { const near = gap < .55; M.sfx.pass(o.x - g.x, near); if (near) { g.near++; link(); add2(100 * (g.ship.near || 1)); if (g.ship.near) { g.orbs = Math.min(g.ship.hole, g.orbs + 1); g.lights++; } buzz(12); burst(o.x + Math.sign(g.x - o.x) * o.w / 2, .8, 0, 5, 14, HOT, 1, .16); } } }
-    for (const o of g.coins) { const r = o.d - g.D; if (r < 1.5 && r > -2.5 && Math.abs(o.x - g.x) < 1.75) { o.dead = 1; g.orbs = Math.min(g.ship.hole, g.orbs + 1); g.lights++; add2(15); if (!g.auto) M.sfx.orb(o.x - g.x); burst(o.x, 1.1, r, 3, 9, [2.4, 2, 1.4], 1, .16); if (g.orbs === g.ship.hole && !g.auto && !g.full) { g.full = 1; M.sfx.full(); if (!save.holeOk || !g.told) { g.told = 1; flashMsg('Flick down', 2.4); } } } }
-    const q = g.gaps.find(q => q.a < g.D - .4 && q.b > g.D + .4); if (q) { if (g.inv <= 0) hurt('You rode off the edge.'); q.done = 1; } g.y = lerp(g.y, q ? -.8 : 0, Math.min(1, dt * 10));
+    for (const o of g.coins) { const r = o.d - g.D; if (r < 1.5 && r > -2.5 && Math.abs(o.x - g.x) < 1.75) { o.dead = 1; g.orbs = Math.min(g.ship.hole, g.orbs + 1); g.lights++; add2(15); g.q.miss = 0; if (!g.auto) { if (g.wrong) M.sfx.any(['tap', 'no', 'ding', 'horn', 'tumbi', 'dholR', 'bell', 'laugh'][rnd() * 8 | 0], .5); else M.sfx.orb(o.x - g.x); } burst(o.x, 1.1, r, 3, 9, [2.4, 2, 1.4], 1, .16); if (g.orbs === g.ship.hole && !g.auto && !g.full) { g.full = 1; M.sfx.full(); if (!save.holeOk || !g.told) { g.told = 1; flashMsg(pc ? 'Right-click' : 'Flick down', 2.4); } } } }
+    const q = g.gaps.find(q => q.a < g.D - .4 && q.b > g.D + .4); if (q) { if (g.inv <= 0) hurt(g.cuts < 1 ? 'gapNone' : 'gapHad'); q.done = 1; } g.y = lerp(g.y, q ? -.8 : 0, Math.min(1, dt * 10));
   } else g.dead += dt;
-  g.haz = g.haz.filter(o => !o.dead && o.d > g.D - 25); g.coins = g.coins.filter(o => !o.dead && o.d > g.D - 12); g.gaps = g.gaps.filter(o => o.b > g.D - 40);
+  g.haz = g.haz.filter(o => !o.dead && o.d > g.D - 25); for (const o of g.coins) if (!o.dead && !o.by && o.d < g.D - 3) { o.by = 1; g.q.miss = (g.q.miss || 0) + 1; } g.coins = g.coins.filter(o => !o.dead && o.d > g.D - 12); g.gaps = g.gaps.filter(o => o.b > g.D - 40);
   for (let i = bits.length; i--;) { const p = bits[i]; p.l -= dt / p.f; if (p.l <= 0) { bits[i] = bits[bits.length - 1]; bits.pop(); continue; }
     if (g.hole) { const k = dt * 260 * g.hole.s / 60; p.vx -= p.x * k * .35; p.vy += (HY - p.y) * k * .35; p.vz += (HR - p.z) * k * .35; } else p.vy -= 34 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt - db * U * .8; p.r += p.w * dt; if (p.y < .1 && p.vy < 0 && Math.abs(p.x) < 8) { p.y = .1; p.vy *= -.4; } }
   g.inv -= dt; g.shake *= Math.exp(-dt * 6); g.kickCam *= Math.exp(-dt * 5); g.flash *= Math.exp(-dt * 5.5); g.hit *= Math.exp(-dt * 4); g.wave = Math.max(0, g.wave - dt * 1.7);
@@ -194,12 +198,12 @@ const done = m => { m.im.dirty = m.ic.dirty = true; if (m.twin) m.twin.count = m
 let W, H, scale = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3 ? .72 : 1, rt, a1, a2, b1, b2;
 const pm = (f, un) => new T.Material(X.quadV, f, un, { depthTest: false, depthWrite: false, side: T.DoubleSide });
 const bright = pm(X.brightF, { a: { value: null }, px: { value: new T.Vector2() } }), blur = pm(X.blurF, { a: { value: null }, px: { value: new T.Vector2() } });
-const comp = pm(X.compF, { a: { value: null }, b1: { value: null }, b2: { value: null }, uAsp: { value: 1 }, uCh: { value: 0 }, uSp: { value: 0 }, uFl: { value: 0 }, uT: u.uT, uDark: { value: 0 }, uWave: { value: 0 }, uL: { value: new T.Vector4() }, uFx: { value: new T.Vector4() }, uP0: { value: new T.Vector3(1, 0, 0) }, uP1: { value: new T.Vector3(0, 1, 0) }, uP2: { value: new T.Vector3(0, 0, 1) } });
-function fit() { W = innerWidth; H = innerHeight; const d = Math.min(devicePixelRatio || 1, save.gfx === 2 ? 2 : 1.45) * (save.gfx === 1 ? .6 : save.gfx === 2 ? 1 : scale), w = Math.round(W * d), h = Math.round(H * d); cv.width = w; cv.height = h; [rt, a1, a2, b1, b2].forEach(t => t && gl.free(t)); const mk = (k, s) => gl.target(Math.max(2, w / k | 0), Math.max(2, h / k | 0), k === 1, s); rt = mk(1, 2); a1 = mk(4); a2 = mk(4); b1 = mk(12); b2 = mk(12); cam.aspect = W / H; comp.uniforms.uAsp.value = W / H; }
+const comp = pm(X.compF, { a: { value: null }, b1: { value: null }, b2: { value: null }, uAsp: { value: 1 }, uCh: { value: 0 }, uSp: { value: 0 }, uFl: { value: 0 }, uT: u.uT, uDark: { value: 0 }, uWave: { value: 0 }, uL: { value: new T.Vector4() }, uFx: { value: new T.Vector4() }, uFy: { value: new T.Vector4() }, uP0: { value: new T.Vector3(1, 0, 0) }, uP1: { value: new T.Vector3(0, 1, 0) }, uP2: { value: new T.Vector3(0, 0, 1) } });
+function fit() { W = innerWidth; H = innerHeight; const d = Math.min(devicePixelRatio || 1, save.gfx === 2 ? 2 : 1.45, Math.sqrt((save.gfx === 2 ? 5e6 : 1.9e6) / (innerWidth * innerHeight))) * (save.gfx === 1 ? .6 : save.gfx === 2 ? 1 : scale), w = Math.round(W * d), h = Math.round(H * d); cv.width = w; cv.height = h; [rt, a1, a2, b1, b2].forEach(t => t && gl.free(t)); const mk = (k, s) => gl.target(Math.max(2, w / k | 0), Math.max(2, h / k | 0), k === 1, s); rt = mk(1, 2); a1 = mk(4); a2 = mk(4); b1 = mk(12); b2 = mk(12); cam.aspect = W / H; comp.uniforms.uAsp.value = W / H; }
 const pass = (m, src, dst, x, y) => { if (m !== comp) { m.uniforms.a.value = src; m.uniforms.px.value.set(x, y); } gl.pass(m, dst, cv.width, cv.height); };
 
 let tilt = 0, bay = 0, sheet = '', pick = save.reach;
-let sz = 1; const FX = new T.Vector4(), NOFX = new T.Vector4();
+let sz = 1; const FX = new T.Vector4(), FY = new T.Vector4(), NOFX = new T.Vector4();
 function draw() {
   const g = G, t = g.t; u.uT.value = t; u.uKick.value = kick; u.uPulse.value = (g.b % 1) * 170; u.uDist.value = g.D % (U * 320); u.uTrav.value = (g.D + g.cityOff) % CITY; u.uPx.value = g.x;
   const cc = g.cityCut; u.uCutOn.value = cc ? 1 : 0; if (cc) { u.uCutA.value = cc.a - g.D; u.uCutP.value = ease(cc.p); }
@@ -208,7 +212,7 @@ function draw() {
   const gs = g.gaps.map(q => [rel(q.a), rel(q.b)]).filter(q => q[0] < 400); for (let i = 0; i < 6; i++) gs[i] ? u.uGap.value[i].set(...gs[i]) : u.uGap.value[i].set(1e5, 1e5);
   for (const m of [blocks, spikes, coins, chips, flow, slabs]) m.count = 0;
   for (const q of gs) for (const [z, s] of [[q[0], .4], [q[1], -.4]]) put(slabs, 0, -1.55, -(z - s), 0, 0, 0, 16.4, 3, .8, HOT, .5);
-  const hs = g.haz; for (let i = hs.length; i--;) { const o = hs[i]; let z = rel(o.d); if (z > 330) continue; let x = o.x, y = 0, k = 1, r = 0; if (o.ham) { const f = clamp((z / U - 1.05) / 1.1, 0, 1); y = 34 * f * f; }
+  const hs = g.haz; for (let i = hs.length; i--;) { const o = hs[i]; let z = rel(o.d); if (z > 330) continue; let x = o.x, y = o.lift || 0, k = 1, r = 0; if (o.ham) { const f = clamp((z / U - 1.05) / 1.1, 0, 1); y = 34 * f * f; }
     if (o.suck) { const q = Math.min(1, o.suck), e = q * q, a = q * 7; k = 1 - e * .92; const bx = lerp(x, 0, e), by = lerp(y + o.h / 2, HY, e), rr = Math.sin(q * Math.PI) * 9; x = bx + Math.cos(a) * rr; y = by + Math.sin(a) * rr - o.h * k / 2; z = lerp(z, HR, e); r = a; }
     if (o.k === 'm') { const p = 1 + kick * .28; put(spikes, x, 1.05 + y + (o.up || 0), -z, t * 2 + o.s * 6, t * 1.4, r, .72 * p * k, .72 * p * k, .72 * p * k, o.hot ? HOT : ICE); }
     else if (o.ball) put(spikes, x, 1.7 * k + y + (o.up || 0), -z, -g.D * .3 + o.d * .3, 0, r, 1.9 * k, 1.9 * k, 1.9 * k, [.16, .15, .17]);
@@ -231,7 +235,8 @@ function draw() {
   if (mode === 'title') cam.position.x += Math.sin(t * .23) * 3.4; { const p = ZONES[mode === 'title' ? (pick === 5 ? (t / 3 | 0) % 6 : pick) : g.zone === 5 ? g.look : g.zone].p; for (let i = 0; i < 3; i++) { const q = comp.uniforms['uP' + i].value; q.x += (p[i * 3] - q.x) * .06; q.y += (p[i * 3 + 1] - q.y) * .06; q.z += (p[i * 3 + 2] - q.z) * .06; } }
   bay += ((sheet === 'hangar' ? 1 : 0) - bay) * .12; if (bay > .002) { const a = t * .35, c = cam.position; c.x = lerp(c.x, g.x + Math.sin(a) * 6 + 2, bay); c.y = lerp(c.y, 3.1, bay); c.z = lerp(c.z, 8.6, bay); cam.fov = lerp(cam.fov, 46, bay); }
   tilt += ((g.roll || 0) - tilt) * .07; { const a = -g.vx * .0032 + n(.8) * .06 + tilt; cam.up.set(Math.sin(a), Math.cos(a), 0); }
-  u.uEye.value += ((mode === 'title' ? 0 : g.eye) - u.uEye.value) * .06; { const q = comp.uniforms.uFx.value, w = mode === 'title' ? NOFX : FX; q.x = w.x; q.w = w.w; q.y += (w.y - q.y) * .08; q.z += (w.z - q.z) * .05; } cam.look(lerp(g.x * .55, g.x, bay), lerp(4.6 + tall * 1.2 - (mode === 'title' ? 5.5 * tall : 0), -.9, bay), lerp(-30, 0, bay));
+  u.uEye.value += ((mode === 'title' ? 0 : g.eye) - u.uEye.value) * .06; { const q = comp.uniforms.uFx.value, w = mode === 'title' ? NOFX : FX; q.x = w.x; q.w = w.w; q.y += (w.y - q.y) * .08; q.z += (w.z - q.z) * .05; const e = comp.uniforms.uFy.value, f = mode === 'title' ? NOFX : FY; e.x += (f.x - e.x) * .06; e.y += (f.y - e.y) * .05; e.z += (f.z - e.z) * .05; e.w = f.w; }
+  if (g.bob) cam.position.y += Math.abs(Math.sin(g.b * Math.PI)) * 1.5 * g.bob; cam.look(lerp(g.x * .55, g.x, bay), lerp(4.6 + tall * 1.2 - (mode === 'title' ? 5.5 * tall : 0), -.9, bay), lerp(-30, 0, bay));
   // screen-space lens for your own black hole
   const uL = comp.uniforms.uL.value; if (ho) { const [lx, ly] = cam.project(0, HY, -HR); uL.set(lx * .5 + .5, ly * .5 + .5, .072 * ho.s, 0); } else uL.z = 0;
   const c = comp.uniforms; c.uCh.value = .012 + kick * .006 + g.kickCam * .07 + g.hit * .09; c.uSp.value = g.dead ? 0 : .035 + g.kickCam * .16 + (ho ? .04 : 0); c.uFl.value = g.flash * .8; c.uDark.value = g.dead ? Math.min(.75, g.dead * .8) : 0; c.uWave.value = g.wave;
@@ -244,11 +249,11 @@ function draw() {
 /* ================= screens and input ================= */
 let msgT = 0, held = '', toastT = 0; const nf = n => Math.floor(n).toLocaleString('en-IN'); function toast(s) { $('toast').textContent = s; $('toast').className = 'on'; toastT = 2.6; }
 function flashMsg(s, d) { $('msg').textContent = s; $('msg').className = 'on'; msgT = d; }
-let hudK = ''; function hud(dt) {
+let shown = -1, hudK = ''; function hud(dt) {
   if (msgT > 0 && (msgT -= dt) <= 0) $('msg').className = ''; if (toastT > 0 && (toastT -= dt) <= 0) $('toast').className = '';
-  const want = mode !== 'play' ? '' : G.slow ? 'Flick up' : G.b < 6 && !save.cutOk ? 'Drag to steer' : ''; if (want !== held) { held = want; if (want) flashMsg(want, 99); else if (msgT > 50) msgT = .01; }
-  if (mode !== 'play') return; if (bossIn() && G.boss.hp === G.boss.full && !G.boss.told) { G.boss.told = 1; flashMsg('Cut it', 1.2); }
-  $('score').textContent = nf(G.score); const w = G.boss && !G.boss.dead ? G.boss.hp : 0, k = [G.hull, G.cuts, G.orbs, mul(), w].join(); if (k === hudK) return; hudK = k;
+  const want = mode !== 'play' ? '' : G.slow && !G.tut ? (pc ? 'Click to cut' : 'Flick up') : ''; if (want !== held) { held = want; if (want) flashMsg(want, 99); else if (msgT > 50) msgT = .01; }
+  M.sfx.hush(G.hush); if (mode !== 'play') return; if (bossIn() && G.boss.hp === G.boss.full && !G.boss.told) { G.boss.told = 1; flashMsg('Cut it', 1.2); }
+  { const n = Math.floor(G.score); if (n !== shown) $('score').textContent = nf(shown = n); } const w = G.boss && !G.boss.dead ? G.boss.hp : 0, k = [G.hull, G.cuts, G.orbs, mul(), w].join(); if (k === hudK) return; hudK = k;
   $('hull').innerHTML = Array.from({ length: G.max }, (_, i) => `<i class="${i < G.hull ? '' : 'x'}"></i>`).join(''); $('mul').textContent = mul() > 1 ? 'x' + mul() : '';
   $('boss').hidden = !w; if (w) $('boss').lastElementChild.style.setProperty('--f', w / G.boss.full * 100 + '%');
   $('cuts').querySelectorAll('i').forEach((e, i) => e.style.setProperty('--f', clamp(G.cuts - i, 0, 1) * 100 + '%')); const full = G.orbs >= G.ship.hole; $('hole').className = full ? 'on' : ''; $('hole').firstElementChild.style.setProperty('--f', G.orbs / G.ship.hole * 100 + '%');
@@ -263,7 +268,7 @@ const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.ge
 let paused = false, isDaily = false;
 const show = id => { for (const i of ['title', 'over', 'hangar', 'missions', 'settings', 'warn']) $(i).hidden = i !== id; sheet = ['hangar', 'missions', 'settings'].includes(id) ? id : ''; };
 function go(daily) { if (daily !== undefined) isDaily = daily; const seed = isDaily ? today().split('-').reduce((a, b) => a * 419 + +b, 7) : 0;
-  save.ship = save.own.includes(save.ship) ? save.ship : 0; wear(save.ship); reset(false, isDaily ? 0 : pick, seed); G.said = new Set(); mode = 'play'; bits.length = 0; hudK = ''; stepI = 0; paused = false; M.sfx.reset(); show(''); $('hud').hidden = false; $('msg').className = ''; msgT = 0; held = '';
+  save.ship = save.own.includes(save.ship) ? save.ship : 0; wear(save.ship); reset(false, isDaily ? 0 : pick, seed); G.said = new Set(); mode = 'play'; bits.length = 0; hudK = ''; stepI = 0; paused = false; M.sfx.reset(); show(''); document.activeElement?.blur(); keys(); if (G.zone === 5) { G.pre = save.pre ? 0 : 1; G.preAt = 0; } $('hud').hidden = false; $('msg').className = ''; msgT = 0; held = '';
   if (save.cutOk) flashMsg(isDaily ? 'Daily run' : ZONES[G.zone].n, 1.5); }
 function end() { mode = 'over'; M.sfx.reset(); const s = Math.floor(G.score), t = tally(), c = save.count, lines = []; let got = G.lights;
   for (const k in t) { c[k] = (c[k] || 0) + t[k]; c['1' + k] = Math.max(c['1' + k] || 0, t[k]); }
@@ -271,54 +276,108 @@ function end() { mode = 'over'; M.sfx.reset(); const s = Math.floor(G.score), t 
   // single-run missions still to come must be earned from here on
   for (const k in t) delete c['1' + k]; save.light += got; save.echo = Array.from(G.rec);
   let rec; if (G.daily) { if (save.day !== today()) { save.day = today(); save.dayBest = 0; } rec = s > save.dayBest; if (rec) save.dayBest = s; } else { rec = s > save.best; if (rec) save.best = s; } store();
-  panel(G.why, nf(s), (rec ? 'New best. ' : 'Best ' + nf(G.daily ? save.dayBest : save.best) + '. ') + '+' + nf(got) + ' light.' + (lines.length ? '\nMission done: ' + lines.join(', ') : ''), 'Ride again'); }
-function panel(h, s, b, a) { $('oh').textContent = h; $('os').textContent = s; $('ob').textContent = b; $('again').textContent = a; $('share').hidden = a !== 'Ride again'; $('hud').hidden = true; show('over'); $('msg').className = ''; }
+  const w = WHY[G.why], z = ZONES[G.zone], sec = Math.round(G.t), nx = active()[0]; if (!G.daily) save.fails[G.zone] = (save.fails[G.zone] || 0) + 1; store();
+  panel(w[0], nf(s), (rec ? 'New best! ' : 'Best ' + nf(G.daily ? save.dayBest : save.best) + '. ') + '+' + nf(got) + ' light.\nYou reached ' + (G.pre ? 'the 5% stage' : z.n) + ' and lasted ' + (sec > 59 ? (sec / 60 | 0) + ' min ' : '') + sec % 60 + ' s.\nHull lost to: ' + G.hits.map(k => WHY[k][2]).join(', ') + '.' + (lines.length ? '\nMission done: ' + lines.join(', ') : nx ? '\nMission not done yet: ' + nx.t + ' (' + nf(Math.min(nx.n, prog(nx))) + '/' + nf(nx.n) + ')' : ''), 'Ride again', w[1]); }
+const riddle = z => { const o = ZONES[z]; return save.found.includes(z) ? 'Shortcut: ' + o.h : (save.fails[z] || 0) >= 3 ? 'Riddle: ' + o.r + ' Hint: ' + o.h : 'Riddle: ' + o.r; };
+function panel(h, s, b, a, why = '') { $('toast').className = ''; toastT = 0; $('ow').textContent = why; $('ow').hidden = !why; $('or').textContent = G.tut || G.daily || G.pre ? '' : riddle(G.zone); $('oh').textContent = h; $('os').textContent = s; $('ob').textContent = b; $('again').textContent = a; $('share').hidden = a !== 'Ride again'; $('hud').hidden = true; show('over'); $('msg').className = ''; }
 // the last stage
-function chaos() { const g = G; return director({ G: g, save, fx: g.auto ? new T.Vector4() : FX, toast: g.auto ? () => {} : toast, flash: g.auto ? () => {} : flashMsg, buzz, pause, sfx: (n, v) => { if (!g.auto) M.sfx.any(n, v); },
-  mine: o => g.haz.push({ k: o.ball ? 'b' : 'm', w: 1.5, h: 1.6, z: .8, s: rnd(), hot: 1, ...o, d: g.D + o.r, r: undefined }),
+function chaos() { const g = G; return director({ G: g, save, fx: g.auto ? new T.Vector4() : FX, fy: g.auto ? new T.Vector4() : FY, wear: g.auto ? () => {} : wear, begin: () => { g.zb = Math.ceil(g.b / 4) * 4; }, boss: () => { if (!g.boss) g.boss = { hp: 1, full: 1, r: 330, t: 0, shot: 0, a: 0 }; }, toast: g.auto ? () => {} : toast, flash: g.auto ? () => {} : flashMsg, buzz, pause, sfx: (n, v) => { if (!g.auto) M.sfx.any(n, v); },
+  mine: o => g.haz.push({ k: o.ball ? 'b' : 'm', w: 1.5, h: 1.6, z: .8, s: rnd(), hot: 1, rnd: 1, ...o, d: g.D + o.r, r: undefined }),
   rain: () => { for (let i = 0; i < 6; i++) g.coins.push({ d: g.D + 170 + i * 3.6, x: Math.sin(g.b * .8 + i * .16) * 5.4, s: rnd() }); },
   crowd: () => { const r = Array.from(g.rec); g.ech = [0, 1, 2].map(i => ({ rec: r.map((x, k) => clamp(x + Math.sin(k * .05 + i * 2) * 4, -6.5, 6.5)), i, born: g.b, soft: 0 })); } }); }
-let after = null; function warn(f) { after = f || null; if (!f) paused = true; $('hud').hidden = true; show('warn'); M.sfx.any('whisper', .8); }
-function pause() { if (mode !== 'play' || paused || G.dead) return; paused = true; M.sfx.engine(0, 1, 0); panel('Paused', nf(G.score), active().map(m => m.t + ' (' + nf(Math.min(m.n, prog(m, true))) + '/' + nf(m.n) + ')').join('\n'), 'Keep riding'); }
-function menu() { G?.c?.stop(); mode = 'title'; paused = false; reset(true); G.menu = 1; G.gen = 0; stepI = 0; wear(save.ship); show('title'); $('hud').hidden = true; label(); }
-function label() { pick = clamp(pick, 0, save.reach); $('zn').textContent = ZONES[pick].n; $('zs').textContent = save.best ? 'Best ' + nf(save.best) : 'Zone 1'; if (save.best && save.reach < 5 && pick === save.reach) $('zs').textContent += '. Beat its Warden to go further'; $('zl').disabled = !pick; $('zr').disabled = pick >= save.reach; }
+let after = null; function warn(f) { save.fails ||= {}; after = f || null; if (!f) paused = true; $('hud').hidden = true; show('warn'); M.sfx.any('whisper', .8); }
+function pause() { if (mode !== 'play' || paused || G.dead) return; paused = true; G.q.stop = (G.q.stop || 0) + 1; M.sfx.engine(0, 1, 0); panel('Paused', nf(G.score), active().map(m => m.t + ' (' + nf(Math.min(m.n, prog(m, true))) + '/' + nf(m.n) + ')').join('\n'), 'Keep riding'); }
+function menu() { G?.c?.stop(); $('tut').hidden = true; mode = 'title'; paused = false; reset(true); G.menu = 1; G.gen = 0; stepI = 0; wear(save.ship); show('title'); $('hud').hidden = true; label(); }
+function label() { pick = clamp(pick, 0, save.reach); $('zn').textContent = ZONES[pick].n; $('zs').textContent = save.best ? 'Best ' + nf(save.best) : 'Zone 1'; if (save.best && save.reach < 5 && pick === save.reach) $('zs').textContent += '. Beat its Warden to go further'; $('zl').disabled = !pick; $('zr').disabled = pick >= save.reach; $('zq').textContent = save.tut ? riddle(pick) : ''; for (const e of [$('zones'), document.querySelector('nav')]) e.hidden = !save.tut; $('ride').textContent = save.tut ? 'Ride' : 'Start'; }
 let look = save.ship; function bayUI() { const s = SHIPS[look], own = save.own.includes(look); wear(look); $('sn').textContent = s.n; $('sd').textContent = s.d; $('sl').disabled = !look; $('sr').disabled = look === SHIPS.length - 1; const b = $('take'); b.disabled = !own && save.light < s.c; b.textContent = own ? (save.ship === look ? 'Selected' : 'Select') : b.disabled ? nf(s.c - save.light) + ' more light' : 'Unlock for ' + nf(s.c); bank(); }
 const bank = () => document.querySelectorAll('.bank').forEach(e => e.textContent = nf(save.light) + ' light');
 function openSheet(id) { show(id); bank(); if (id === 'hangar') { look = save.ship; bayUI(); }
   if (id === 'missions') { const l = $('ml'); l.textContent = ''; for (const m of active()) { const li = document.createElement('li'), a = document.createElement('span'), r = document.createElement('em'), bar = document.createElement('i'), p = Math.min(m.n, prog(m)); a.textContent = m.t; r.textContent = '+' + m.r; bar.style.setProperty('--f', p / m.n * 100 + '%'); li.append(a, r, bar); l.append(li); } if (!l.children.length) l.innerHTML = '<li>Every mission is done.</li>'; }
   if (id === 'settings') opts(); }
-function opts() { const o = $('opts'); o.textContent = ''; const row = (n, v, f) => { const b = document.createElement('button'), s = document.createElement('b'); b.textContent = n; s.textContent = v; b.append(s); b.onclick = () => { f(); store(); M.sfx.tap(); opts(); }; o.append(b); };
-  row('Sound', save.mute ? 'Off' : 'On', () => { save.mute = !save.mute; M.setMute(save.mute); }); row('Music', save.quiet ? 'Off' : 'On', () => { save.quiet = !save.quiet; }); row('Soundtrack', save.track ? M.TRACKS[save.track] : 'Changes by zone', () => { save.track = (save.track + 1) % 7; }); if (navigator.vibrate) row('Vibration', save.still ? 'Off' : 'On', () => { save.still = !save.still; });
+function opts() { $('help').textContent = pc ? 'Move the mouse or press A and D to steer. Click or press W to cut. Right-click or press S for a black hole. Esc pauses.' : 'Drag to steer. Flick up to cut. Flick down for a black hole when the bar is full.'; const o = $('opts'); o.textContent = ''; const row = (n, v, f) => { const b = document.createElement('button'), s = document.createElement('b'); b.textContent = n; s.textContent = v; b.append(s); b.onclick = () => { f(); store(); M.sfx.tap(); opts(); }; o.append(b); };
+  row('Sound', save.mute ? 'Off' : 'On', () => { save.mute = !save.mute; M.setMute(save.mute); }); row('Music', save.quiet ? 'Off' : 'On', () => { save.quiet = !save.quiet; }); row('Soundtrack', save.track ? M.TRACKS[save.track] : 'Changes by zone', () => { save.track = (save.track + 1) % 9; }); if (navigator.vibrate) row('Vibration', save.still ? 'Off' : 'On', () => { save.still = !save.still; });
   if (save.reach === 5) row('Jump scares', save.scare ? 'On' : 'Off', () => { save.scare = !save.scare; });
-  row('Steering', { .75: 'Slow', 1: 'Normal', 1.35: 'Fast' }[save.sens], () => { save.sens = { .75: 1, 1: 1.35, 1.35: .75 }[save.sens]; }); row('Graphics', ['Auto', 'Battery saver', 'Maximum'][save.gfx], () => { save.gfx = (save.gfx + 1) % 3; fit(); }); }
+  row('Tutorial', 'Replay', teach); row('Steering', { .75: 'Slow', 1: 'Normal', 1.35: 'Fast' }[save.sens], () => { save.sens = { .75: 1, 1: 1.35, 1.35: .75 }[save.sens]; }); row('Graphics', ['Auto', 'Battery saver', 'Maximum'][save.gfx], () => { save.gfx = (save.gfx + 1) % 3; fit(); }); }
 const tap = (id, f) => { $(id).onclick = () => { M.wake(); M.sfx.tap(); f(); }; };
 for (const [id, v] of [['wy', true], ['wn', false]]) tap(id, () => { save.scare = v; store(); show(''); if (after) after(); else { paused = false; $('hud').hidden = false; } });
 let taps = 0; document.querySelector('h1').onclick = () => { M.wake(); if (++taps === 7 && save.reach < 5) { save.reach = pick = 5; store(); label(); toast('You found the last stage'); M.sfx.any('laugh', 1); } };
-tap('ride', () => pick === 5 && save.scare === null ? warn(() => go(false)) : go(false)); tap('daily', () => go(true)); tap('zl', () => { pick--; label(); }); tap('zr', () => { pick++; label(); }); tap('sl', () => { look--; bayUI(); }); tap('sr', () => { look++; bayUI(); });
+tap('ride', () => !save.tut ? teach() : pick === 5 && save.scare === null ? warn(() => go(false)) : go(false)); tap('daily', () => go(true)); tap('zl', () => { pick--; label(); }); tap('zr', () => { pick++; label(); }); tap('sl', () => { look--; bayUI(); }); tap('sr', () => { look++; bayUI(); });
 tap('take', () => { if (!save.own.includes(look)) { save.light -= SHIPS[look].c; save.own.push(look); M.sfx.full(); } save.ship = look; store(); bayUI(); }); tap('quit', menu); tap('again', () => { if (paused) { paused = false; show(''); $('hud').hidden = false; } else go(); });
 document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { M.wake(); M.sfx.tap(); openSheet(b.dataset.s); }); document.querySelectorAll('.back').forEach(b => b.onclick = () => { M.sfx.tap(); wear(save.ship); show('title'); label(); });
 tap('share', async () => { const text = `I scored ${nf(G.score)} in Sever${G.daily ? ', daily run ' + today() : ''}. Beat it.`, url = location.href.split('#')[0]; try { if (navigator.share) await navigator.share({ title: 'Sever', text, url }); else { await navigator.clipboard.writeText(text + ' ' + url); $('share').textContent = 'Copied'; setTimeout(() => $('share').textContent = 'Share', 1500); } } catch (e) {} });
 $('pause').onclick = pause;
+// ---- riddles: each zone hides a way straight to the next ----
+function solved() {
+  const z = G.zone; if (!save.found.includes(z)) { save.found.push(z); G.lights += 100; } store(); G.flash = 1; G.wave = 1; G.shake = 1.6; M.sfx.nova(); M.sfx.full(); buzz([40, 40, 40, 40, 200]);
+  if (z === 5) { G.q = {}; G.lights += 100; G.orbs = G.ship.hole; G.cuts = 3; G.hull = G.max; for (let i = 0; i < 12; i++) G.c?.start(i % 2 ? G.c.law() : G.c.EV.find(e => e.n === 'Emoji weather'), true); flashMsg('You poked it', 2); return; }
+  G.boss = null; G.gaps = []; for (const o of G.haz) o.leave = 1; G.inv = 2.5; advance('Riddle solved');
+}
+function secrets() {
+  const g = G, k = g.q, db = g.b - (k.b ?? g.b); k.b = g.b; if (g.pre || g.b - g.zb < 2) { g.idle = 0; return; } let p = 0;
+  if (g.zone === 0) { if (pid !== null || held2.size) { g.idle = 0; k.moved = 1; } else if (k.moved) g.idle += db; p = g.idle / 8; }
+  if (g.zone === 1) p = (k.knock || 0) / 3; if (g.zone === 2) { if (Math.abs(g.x) > 6.2) k.edge = (k.edge || 0) + db; p = (k.edge || 0) / 8; }
+  if (g.zone === 3) p = (k.miss || 0) / 20; if (g.zone === 4) p = (k.stop || 0) / 3; if (g.zone === 5) p = (k.poke || 0) / 7;
+  if (p >= 1) solved(); else if (p > .6 && !k.told) { k.told = 1; M.sfx.any('whisper', .7); toast('Something noticed'); }
+}
+function pull() { if (hole() || G.hole) return; G.q.knock = (G.q.knock || 0) + 1; M.sfx.no(); flashMsg('Not charged', .6); }
+$('score').addEventListener('pointerdown', e => { e.stopPropagation(); if (mode === 'play' && !paused) { G.q.poke = (G.q.poke || 0) + 1; M.sfx.tap(); } });
+
+// ---- the tutorial: every step has to be done, not read ----
+const wallRow = (dist, open) => { for (let i = 0; i < 5; i++) if (i !== open) G.haz.push({ k: 'b', d: G.D + dist, x: LANE(i), w: 2.92, h: 4.5, z: 1.1, s: rnd(), row: 1 }); };
+const STEPS = [
+  { t: 'Steer', m: ['Drag left and right, anywhere on the screen. Touch both edges of the road.', 'Move the mouse left and right, or press A and D. Touch both edges of the road.'], run: s => { if (G.x < -4.2) s.l = 1; if (G.x > 4.2) s.r = 1; return ((s.l || 0) + (s.r || 0)) / 2; } },
+  { t: 'Stay off the walls', m: 'There is always a way through. Each hit costs one hull, and a run ends when you have none left. Pass 4 rows.', on: s => { s.n = 0; s.lane = 2; s.at = G.b; G.tut.hit = 0; }, run: s => { if (G.b >= s.at) { s.at = G.b + 3; s.lane = clamp(s.lane + (rnd() < .5 ? -1 : 1) * (1 + (rnd() * 2 | 0)), 0, 4); wallRow(U * 4, s.lane); (s.rows ||= []).push(G.b + 4.2); } if (G.tut.hit) { G.tut.hit = 0; s.miss = 1; } if (s.rows.length && G.b > s.rows[0]) { s.rows.shift(); if (s.miss) s.miss = 0; else s.n++; } return s.n / 4; }, off: () => { for (const o of G.haz) o.leave = 1; } },
+  { t: 'Collect lights', m: 'They charge your black hole, and they are the money you unlock ships with. Get 10.', on: s => { s.n = G.lights; s.at = G.b; }, run: s => { if (G.b >= s.at) { s.at = G.b + 4; const a = rnd() * 6; for (let i = 0; i < 8; i++) G.coins.push({ d: G.D + U * (2.5 + i * .45), x: Math.sin(a + i * .5) * 5, s: rnd() }); } return (G.lights - s.n) / 10; } },
+  { t: 'Open a black hole', m: ['The bar is full and there is no way through. Flick down.', 'The bar is full and there is no way through. Right-click, or press S.'], on: s => { s.n = G.holes; G.orbs = G.ship.hole; for (let i = 0; i < 4; i++) wallRow(U * (3 + i), -1); }, slow: () => !G.hole && G.haz.some(o => o.row && !o.leave && o.d - G.D < U * 1.5 && o.d > G.D), run: s => { if (G.holes === s.n && !G.haz.some(o => o.row && !o.leave)) { G.orbs = G.ship.hole; for (let i = 0; i < 4; i++) wallRow(U * (3 + i), -1); } return G.holes > s.n ? G.hole ? .6 : 1 : 0; } },
+  { t: 'Cut the world', m: ['The road is missing ahead. When it lights up white, flick up. The marked slab vanishes and the gap shuts. Do it twice.', 'The road is missing ahead. When it lights up white, click or press W. The marked slab vanishes and the gap shuts. Do it twice.'], on: s => { s.n = G.sev; for (const o of G.haz) o.leave = 1; }, slow: () => { const r = ready(); return !!r && r.a - G.D < U * 1.8 && !G.cityCut; }, run: s => { G.cuts = Math.max(G.cuts, 2); if (!G.gaps.length && !G.cut && !G.cityCut && G.sev - s.n < 2) G.gaps.push({ a: G.D + U * 5, b: G.D + U * 6.5 }); return (G.sev - s.n) / 2; } },
+  { t: 'Take risks', m: 'You have 3 cuts, and they recharge. Squeezing past walls builds a chain worth up to x5. A hit resets it. Skim 2 walls.', on: s => { s.n = G.near; s.at = G.b; s.b0 = G.b; }, run: s => { if (G.b >= s.at) { s.at = G.b + 2.5; G.haz.push({ k: 'b', d: G.D + U * 4, x: clamp(G.x + (rnd() < .5 ? 2.6 : -2.6), -5.8, 5.8), w: 2.5, h: 3.4, z: 1.6, s: rnd(), row: 1 }); } return Math.max((G.near - s.n) / 2, (G.b - s.b0) / 36); }, off: () => { for (const o of G.haz) o.leave = 1; } },
+  { t: 'Your last lap hunts you', m: 'After every lap, that lap comes back as a rival. It drops blue mines on the line you rode. Dodge them.', on: s => { s.b0 = G.b; G.ech = [{ rec: G.rec.map((x, i) => Math.sin(i * .06) * 5), i: 0, born: G.b - 3, soft: 0 }]; }, run: s => (G.b - s.b0) / 15, off: () => { G.ech = []; for (const o of G.haz) o.leave = 1; } },
+  { t: 'Beat the Warden', m: ['Every zone ends with one. Dodge its shots. When it dives close and the road lights up, flick up to cut it.', 'Every zone ends with one. Dodge its shots. When it dives close and the road lights up, click or press W to cut it.'], on: s => { s.n = G.wardens; G.cuts = 3; G.boss = { hp: 1, full: 1, r: 200, t: 1, shot: 0, a: 0 }; }, slow: () => bossIn() && !G.cityCut, run: s => { G.cuts = Math.max(G.cuts, 1); return G.wardens > s.n ? 1 : 0; } },
+  { t: 'One last thing', m: 'Every zone hides a shortcut to the next one, and a riddle tells you how. You’ll find it on the menu, when you pause, and after a crash.', end: 1, run: () => 0 },
+];
+function teach() { pick = 0; isDaily = false; wear(0); reset(false); G.ship = SHIPS[0]; G.hull = G.max = 3; G.ech = []; G.tut = { i: -1, s: {}, at: 0, hit: 0 }; G.said = new Set(MISSIONS); mode = 'play'; bits.length = 0; hudK = ''; stepI = 0; paused = false; M.sfx.reset(); show(''); document.activeElement?.blur(); keys(); $('hud').hidden = false; $('msg').className = ''; msgT = 0; held = ''; lesson(0); }
+const tutSlow = () => { const s = STEPS[G.tut.i]; return !!(s && s.slow && s.slow()); };
+function lesson(i) { const u = G.tut, o = STEPS[i], e = $('tut'); if (u.i >= 0) STEPS[u.i].off?.(); u.i = i; u.s = {}; u.at = G.b; u.done = 0; e.hidden = false; e.children[0].textContent = o.t; e.children[1].textContent = Array.isArray(o.m) ? o.m[pc ? 1 : 0] : o.m; e.children[2].style.setProperty('--f', '0%'); e.children[2].hidden = !!o.end; e.children[3].hidden = !o.end; o.on?.(u.s); if (o.end) { G.haz = []; G.boss = null; if (pc) e.children[3].focus(); } }
+function tutor() { const u = G.tut, o = STEPS[u.i]; if (!o || o.end) return; if (u.done) { if (G.b > u.done) lesson(u.i + 1); return; } const p = clamp(o.run(u.s), 0, 1); $('tut').children[2].style.setProperty('--f', p * 100 + '%'); if (p >= 1 && G.b - u.at > 4) { u.done = G.b + 1.6; M.sfx.full(); buzz(30); $('tut').children[1].textContent = 'Got it.'; } }
+$('tut').children[3].onclick = () => { M.sfx.tap(); save.tut = save.cutOk = save.holeOk = 1; store(); $('tut').hidden = true; go(false); };
+
+// ---- input: touch, mouse and keyboard ----
+let pc = matchMedia('(hover:hover) and (pointer:fine)').matches && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent); // some phones claim to have a mouse
+addEventListener('pointerdown', e => { const m = e.pointerType === 'mouse'; if (m !== pc) { pc = m; keys(); } }, true); const held2 = new Set();
+function keys() { $('cuts').lastElementChild.textContent = pc ? 'Cut (W)' : 'Cut'; $('hole').lastElementChild.textContent = pc ? 'Black hole (S)' : 'Black hole'; }
+const flip = () => (G.rev ? -1 : 1) * (Math.cos(tilt) < -.1 ? -1 : 1), live = () => mode === 'play' && !paused && !G.dead;
+addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (e.ctrlKey || e.metaKey || e.altKey) return; if (!pc) { pc = true; keys(); }
+  if (k === 'escape' || k === 'p') { if (e.repeat) return; if (paused && !$('over').hidden) $('again').click(); else if (mode === 'play') pause(); else if (sheet) document.querySelector('#' + sheet + ' .back')?.click(); e.preventDefault(); return; }
+  if (!live()) { if (k === 'enter' && !e.repeat && document.activeElement === document.body) { const b = [...document.querySelectorAll('section:not([hidden]) .go')].pop(); if (b) { e.preventDefault(); b.click(); } } return; }
+  if (G.tut && STEPS[G.tut.i]?.end) return;
+  if (['arrowleft', 'a', 'arrowright', 'd'].includes(k)) held2.add(k === 'a' || k === 'arrowleft' ? -1 : 1); else if (!e.repeat && ['arrowup', 'w', ' '].includes(k)) cut(); else if (!e.repeat && ['arrowdown', 's'].includes(k)) pull(); else return; M.wake(); e.preventDefault(); });
+addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (k === 'a' || k === 'arrowleft') held2.delete(-1); if (k === 'd' || k === 'arrowright') held2.delete(1); });
+addEventListener('blur', () => { held2.clear(); if (pc) pause(); });
+let mouseT = 0; addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; if (!pc) { pc = true; keys(); } if (!live() || Math.abs(e.movementX) + Math.abs(e.movementY) < 1) return; mouseT = performance.now(); G.idle = 0; G.q.moved = 1; G.tx = clamp((e.clientX - W / 2) / Math.min(W * .42, 430) * 6.9 * save.sens, -6.9, 6.9) * flip(); });
+cv.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || !live()) return; M.wake(); if (e.button === 0) cut(); else if (e.button === 2) pull(); });
+const drive = dt => { if (held2.size === 1) G.tx = clamp(G.tx + [...held2][0] * flip() * 21 * save.sens * dt, -6.9, 6.9); };
+
 let pid = null, px = 0, tr = [], lock = 0;
-cv.addEventListener('pointerdown', e => { e.preventDefault(); M.wake(); pid = e.pointerId; px = e.clientX; tr = [[e.timeStamp, e.clientX, e.clientY]]; lock = 0; });
+cv.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; e.preventDefault(); M.wake(); pid = e.pointerId; px = e.clientX; tr = [[e.timeStamp, e.clientX, e.clientY]]; lock = 0; });
 addEventListener('pointermove', e => { if (e.pointerId !== pid || mode !== 'play' || paused) return; for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) tr.push([q.timeStamp, q.clientX, q.clientY]); const n = e.timeStamp; while (tr.length > 2 && n - tr[0][0] > 130) tr.shift();
   const dx = e.clientX - px; px = e.clientX; const vx = e.clientX - tr[0][1], vy = e.clientY - tr[0][2], flick = Math.abs(vy) > 22 && Math.abs(vy) > Math.abs(vx) * 1.3;
-  if (!flick) G.tx = clamp(G.tx + dx * (G.rev ? -1 : 1) * (Math.cos(tilt) < 0 ? -1 : 1) * 16.5 * save.sens / Math.min(W, 520), -6.9, 6.9);
-  if (flick && Math.abs(vy) > 38 && n > lock) { lock = n + 260; tr = [[n, e.clientX, e.clientY]]; if (vy < 0) cut(); else if (!hole() && !G.hole) M.sfx.no(), flashMsg('Black hole not charged', .6); } });
+  if (!flick) G.tx = clamp(G.tx + dx * flip() * 16.5 * save.sens / Math.min(W, 520), -6.9, 6.9);
+  if (flick && Math.abs(vy) > 38 && n > lock) { lock = n + 260; tr = [[n, e.clientX, e.clientY]]; if (vy < 0) cut(); else pull(); } });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerId === pid) pid = null; });
 for (const n of ['pointerup', 'touchend', 'click']) addEventListener(n, M.wake);
 for (const n of ['contextmenu', 'gesturestart']) document.addEventListener(n, e => e.preventDefault()); document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); M.ac?.suspend(); } else M.ac?.resume(); }); addEventListener('resize', () => fit());
 
 const boss0 = () => G.boss.b0 ||= Math.ceil(G.b / 4) * 16;
-let stepI = 0; function pump() { if (!M.ac || M.ac.state !== 'running' || paused) return; const r = G.bpm / 60 * G.ts, now = M.ac.currentTime; if (stepI / 4 < G.b - .5 || stepI / 4 > G.b + 2) stepI = Math.ceil(G.b * 4); while (stepI / 4 < G.b + .12 * r) { if (!save.quiet) { const own = save.track > 0 && save.track < 7, menuOn = mode !== 'play', boss = G.boss && !G.boss.dead; M.step(menuOn ? stepI : stepI - (boss ? boss0() : G.zb * 4), Math.max(now, now + (stepI / 4 - G.b) / r), { track: menuOn ? 0 : own ? save.track : G.zone === 5 ? G.trk : boss ? 6 : 1 + G.zone, s: 15 / G.bpm, calm: !menuOn && (G.b < 8 && !save.cutOk || G.slow) }); }; stepI++; } }
-let last = 0, fr = 0, loaded = false, slowN = 0, avg = 16;
+let stepI = 0; function pump() { if (!M.ac || M.ac.state !== 'running' || paused) return; const r = G.bpm / 60 * G.ts, now = M.ac.currentTime; if (stepI / 4 < G.b - .5 || stepI / 4 > G.b + 2) stepI = Math.ceil(G.b * 4); while (stepI / 4 < G.b + .12 * r) { if (!save.quiet) { const own = save.track > 0 && save.track < 9, menuOn = mode !== 'play', boss = G.boss && !G.boss.dead; M.step(menuOn ? stepI : stepI - (boss ? boss0() : G.zb * 4), Math.max(now, now + (stepI / 4 - G.b) / r), { track: menuOn ? 0 : own ? save.track : G.tut ? 1 : G.zone === 5 ? G.pre ? 6 : G.trk : boss ? 6 : G.daily && !G.zone ? 7 : 1 + G.zone, s: 15 / G.bpm, calm: !menuOn && (G.b < 8 && !save.cutOk || G.slow) }); }; stepI++; } }
+let lastDraw = 0, last = 0, fr = 0, loaded = false, slowN = 0, avg = 16;
 function tick(ms) { requestAnimationFrame(tick); const raw = ms - last, d = Math.min(.05, raw / 1000); last = ms; if (window.HOLD || document.hidden) return;
-  if (!paused) { update(d); if (mode === 'play' && G.dead > 1.7) end(); hud(d); pump(); if (++fr % 4 === 0) M.sfx.engine(mode === 'play' && !G.dead ? 1 : 0, G.bpm / 126 * G.ts + G.kickCam, G.vx); draw(); }
+  if (!paused) { drive(d); update(d); if (mode === 'play' && G.dead > 1.7) end(); hud(d); pump(); if (++fr % 4 === 0) M.sfx.engine(mode === 'play' && !G.dead ? 1 : 0, G.bpm / 126 * G.ts + G.kickCam, G.vx); const cap = G.fps || (mode === 'over' ? 30 : 0); if (!cap || ms - lastDraw > 1000 / cap - 4) { lastDraw = ms; draw(); } }
   if (!loaded) { loaded = true; $('load').hidden = true; $('menu').hidden = false; } if (raw < 200) { avg = avg * .95 + raw * .05; if (++slowN > 80 && avg > 21 && scale > .5 && !save.gfx) { scale *= .84; slowN = 0; avg = 16; fit(); } } }
-M.setMute(save.mute); fit(); menu();
-if (!(matchMedia('(any-pointer:coarse)').matches || navigator.maxTouchPoints > 0)) { $('title').hidden = true; $('desk').hidden = false; $('url').textContent = location.href; }
+M.setMute(save.mute); fit(); for (const m of list) { if (m.im) m.mat.inst = 1; gl.prog(m.mat); } keys(); menu();
 M.render();
 if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === '127.0.0.1') navigator.serviceWorker?.register('sw.js').catch(() => {});
-window.S = { FX, warn, menu, openSheet, wear, get G() { return G; }, update, draw, reset, cut, hole, go, end, bits, M, save, set mode(m) { mode = m; } };
+// a new version is ready: switch to it now if nobody is playing
+if (navigator.serviceWorker?.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (mode === 'title' && !sheet) location.reload(); });
+window.S = { FX, FY, teach, STEPS, lesson, solved, pull, keys, get pc() { return pc; }, get paused() { return paused; }, pause, get mode() { return mode; }, warn, menu, openSheet, wear, get G() { return G; }, update, draw, reset, cut, hole, go, end, bits, M, save, set mode(m) { mode = m; } };
 requestAnimationFrame(tick);
