@@ -10,11 +10,11 @@ const U = 22, C = U * 4, LOOP = 32, REC = 8, CITY = 360;
 const $ = i => document.getElementById(i), rnd = Math.random, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, k) => a + (b - a) * k;
 const ease = k => k * k * (3 - 2 * k), LANE = i => -5.8 + i * 2.9;
 const save = (() => { let d = { best: 0, echo: null, mute: false, cutOk: 0, holeOk: 0, light: 0, own: [0], ship: 0, reach: 0, count: {}, done: [], day: '', dayBest: 0, quiet: false, track: 0, scare: null, tut: 0, mode: 0, clear: {}, pre: 0, found: [], fails: {}, still: false, hard: false, sens: 1, gfx: 0 }; try { Object.assign(d, JSON.parse(localStorage.sever3 || '{}')); for (const k of ['sever2', 'sever', 'peekabruh', 'thumbra']) localStorage.removeItem(k); } catch (e) {} return d; })();
-// Shrinks any screen whose content is taller or wider than the phone, whatever its size, font setting or browser bars.
+// Text starts large and steps down only until the screen's content fits, so every phone gets the biggest type it can hold.
 const squash = s => {
-  if (s.hidden) return; let z = 1; s.style.zoom = '';
-  const spills = () => { const a = s.getBoundingClientRect(), end = a.bottom - 8; if (s.id === 'tut') return a.bottom > innerHeight - 64; for (const e of s.querySelectorAll('h1,h2,p,b,button,li,strong,input,small')) { const r = e.getBoundingClientRect(); if (r.width && (r.left < a.left + 6 || r.right > a.right - 6 || r.top < a.top + 6 || r.bottom > end || e.tagName !== 'H1' && e.clientWidth && e.scrollWidth > e.clientWidth + 2)) return true; } return false; };
-  while (z > .45 && spills()) s.style.zoom = z -= .05;
+  if (s.hidden) return; let z = 1.35; const set = () => { s.style.zoom = z; s.style.setProperty('--z', z); }; set();
+  const spills = () => { const a = s.getBoundingClientRect(); if (s.id === 'tut') return a.bottom > innerHeight * .56; for (const e of s.querySelectorAll('h1,h2,p,b,button,li,strong,input,small')) { const r = e.getBoundingClientRect(); if (r.width && (r.left < a.left + 6 || r.right > a.right - 6 || r.top < a.top + 6 || r.bottom > a.bottom - 8)) return true; } return false; };
+  while (z > .8 && spills()) { z = Math.round((z - .05) * 100) / 100; set(); }
 };
 const boxes = [...document.querySelectorAll('section:not(#turn),#tut')], squashAll = () => boxes.forEach(squash);
 { const seen = new MutationObserver(l => new Set(l.map(m => (m.target.nodeType === 1 ? m.target : m.target.parentElement)?.closest('section,#tut'))).forEach(s => s && squash(s))); boxes.forEach(s => seen.observe(s, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] })); document.fonts?.ready.then(squashAll); addEventListener('resize', squashAll); addEventListener('orientationchange', () => setTimeout(squashAll, 300)); }

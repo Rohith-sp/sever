@@ -83,3 +83,10 @@ nav{display:flex;width:100%;justify-content:space-between}nav button{min-height:
 @media (max-height:620px){#versus{min-height:40px;font-size:21px}#wc{font-size:64px}#title{padding-top:4vh}h1{font-size:26vw}}
 #versus:disabled{opacity:.55;cursor:default}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}#msg{padding:0 14px;text-wrap:balance}h2,.fine,#wt{max-width:100%}@media (max-width:360px){#msg{font-size:40px}}
+/* larger type */
+h1{font-size:calc(min(40vw,20vh,220px)/var(--z,1))!important}
+#cuts span,#hole span{font-size:23px}#pre{font-size:24px}#boss{font-size:22px}#toast{font-size:25px}#mul{font-size:33px}
+.pop b{font-size:27px}.pop p{font-size:22px}.pop div button{font-size:22px}
+small,#zq{font-size:20px}#zq{min-height:0}nav button{padding:0 4px}#menu{gap:9px}
+@media (max-height:620px){#ow,#ob,#or{font-size:20px}#zq{font-size:18px}#settings .fine{font-size:19px}#os{font-size:60px}}
+#title{background:linear-gradient(#05070d00 14%,#05070d94 34%,#05070dc4 62%,#05070de8 90%)}#title small,#title #zq{opacity:1;text-shadow:0 1px 8px #05070d}
