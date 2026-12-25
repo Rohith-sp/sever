@@ -12,14 +12,14 @@ export const ZONES = [
 export const MULTIPLAYER = false;
 // what each mode changes. Anything ignores all of this.
 export const MODES = [
-  { n: 'Easy', d: 'Slower, wider doors, one extra hull', bpm: 0, dense: .3, fill: .74, door: 1, sway: 1.2, gap: 1, ghosts: 1, boss: 2, shot: 3, hull: 1, cut: .7, pts: 1, light: 1 },
+  { n: 'Easy', d: 'Slower, wider doors, one extra life', bpm: 0, dense: .3, fill: .74, door: 1, sway: 1.2, gap: 1, ghosts: 1, boss: 2, shot: 3, hull: 1, cut: .7, pts: 1, light: 1 },
   { n: 'Medium', d: 'As intended. Score x1.5', bpm: 12, dense: 1, fill: 1, door: 0, sway: 2, gap: 0, ghosts: 2, boss: 3, shot: 2, hull: 0, cut: 1, pts: 1.5, light: 1.25 },
   { n: 'Hard', d: 'Fast, packed, no hints. Score x2', bpm: 24, dense: 1.35, fill: 1.12, door: 0, sway: 2.6, gap: 0, ghosts: 3, boss: 4, shot: 1, hull: 0, cut: 1, pts: 2, light: 1.5 },
 ];
 export const SHIPS = [
   { n: 'Needle', d: 'Balanced. Three hull, no surprises.', c: 0, s: {}, hull: 3, steer: 1, cut: 8, hole: 20 },
   { n: 'Anvil', d: 'Five hull, but it steers like a truck.', c: 250, s: { w: 1.28, h: 1.35, l: .9, wing: .55, trim: [.5, .4, .1, 0], body: [.09, .085, .075, 0] }, hull: 5, steer: .72, cut: 8, hole: 20 },
-  { n: 'Razor', d: 'Cuts recharge twice as fast. Two hull.', c: 600, s: { w: .8, l: 1.15, wing: 1.55, sweep: 1.0, trim: [.6, .03, .05, 0], body: [.03, .03, .035, 0] }, hull: 2, steer: 1.1, cut: 4, hole: 20 },
+  { n: 'Razor', d: 'Cuts recharge twice as fast. Two lives.', c: 600, s: { w: .8, l: 1.15, wing: 1.55, sweep: 1.0, trim: [.6, .03, .05, 0], body: [.03, .03, .035, 0] }, hull: 2, steer: 1.1, cut: 4, hole: 20 },
   { n: 'Maw', d: 'Black hole charges on 12 lights, not 20.', c: 1100, s: { w: 1.12, l: .95, wing: 1.15, sweep: -1.5, trim: [.25, .08, .6, 0], body: [.05, .035, .075, 0] }, hull: 3, steer: 1, cut: 8, hole: 12 },
   { n: 'Phantom', d: 'Near misses pay triple and give you light.', c: 1800, s: { w: .72, h: .8, l: 1.36, wing: 1.25, sweep: .7, trim: [.05, .5, .6, 0], body: [.16, .17, .19, 0] }, hull: 3, steer: 1.25, cut: 8, hole: 20, near: 3 },
 ];
