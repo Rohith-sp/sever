@@ -38,13 +38,13 @@ export function director(api) {
     ev('It’s watching you', 16, 'eye', () => { G.eye = 1; sfx('whisper', .8); }, () => { G.eye = 0; }), mod('The walls like you', 12, 'wall', G, 'homing', 1.1, 0), mod('The walls are shy', 12, 'wall', G, 'homing', -1.6, 0),
     ev('Boulders', 8, 'rain', 0, 0, b => { if (b % 2 === 0) mine({ ball: 1, w: 3.4, h: 3.4, z: 3, x: R(-5.5, 5.5), r: 190, v: .35 }); }), ev('Meteor shower', 9, 'rain', 0, 0, () => mine({ x: R(-6, 6), r: 150, up: 22, v: .4 })),
     ev('One lane is closed', 8, 'rain', () => { G.shut = -5.8 + (rnd() * 5 | 0) * 2.9; }, 0, () => { mine({ x: G.shut, r: 170 }); mine({ x: G.shut, r: 181 }); }), ev('Free light', 10, 'coin', 0, 0, b => api.rain(b)), ev('Family reunion', 14, 'crowd', () => api.crowd()),
-    ev('Surprise Warden', 2, 'boss', () => api.boss()), ev('Free black hole', 2, 'gift', () => { G.orbs = G.ship.hole; }), ev('All you can cut', 12, 'gift', 0, 0, () => { G.cuts = 3; }), ev('The walls went home', 8, 'gift', () => { for (const o of G.haz) o.up = 0, o.leave = 1; }),
+    ev('Surprise Warden', 2, 'boss', () => api.boss()), ev('Free black hole', 2, 'gift', () => { G.orbs = 999; G.cold = 0; }), ev('All you can cut', 12, 'gift', 0, 0, () => { G.cuts = 3; G.lock = 0; }), ev('The walls went home', 8, 'gift', () => { for (const o of G.haz) o.up = 0, o.leave = 1; }),
     ev('Identity crisis', 14, 'ship', 0, () => api.wear(save.ship), b => { if (b % 2 === 0) api.wear(rnd() * 5 | 0); }), ev('Emoji weather', 9, 'ui', 0, 0, () => { for (let i = 0; i < 3; i++) drip(); }), ev('Pop-up season', 9, 'ui', 0, 0, b => { if (b % 2) popup(); }),
     ev('Credits', 12, 'ui', () => credits()), ev(pick(['Game over?', 'Wait what', 'Oops']), 3, 'fake', () => fake()), ev('Pop quiz', 3, 'quiz', () => quiz()), ev('An advert', 6, 'ad', () => advert()),
   ];
   // one odd thing by key, used by each zone's own quirks and by the daily's twists
   const KEYS = { retro: [fx, 'x', 0], neg: [fx, 'y', 0], drunk: [fx, 'z', 0], mirror: [fx, 'w', 0], dark: [fy, 'x', 0], disco: [fy, 'y', 0], fish: [fy, 'z', 0], roll: [G, 'roll', 0], rev: [G, 'rev', 0], steerK: [G, 'steerK', 1], size: [G, 'size', 1], surge: [G, 'surge', 0], homing: [G, 'homing', 0], bob: [G, 'bob', 0] };
-  const BEATS = { hail: () => mine({ x: R(-6, 6), r: 150, up: 22, v: .4 }), boulders: b => { if (b % 3 === 0) mine({ ball: 1, w: 3.4, h: 3.4, z: 3, x: R(-5.5, 5.5), r: 190, v: .35 }); }, light: b => { if (b % 2) api.rain(b); }, free: () => { G.cuts = 3; } };
+  const BEATS = { hail: () => mine({ x: R(-6, 6), r: 150, up: 22, v: .4 }), boulders: b => { if (b % 3 === 0) mine({ ball: 1, w: 3.4, h: 3.4, z: 3, x: R(-5.5, 5.5), r: 190, v: .35 }); }, light: b => { if (b % 2) api.rain(b); }, free: () => { G.cuts = 3; G.lock = 0; } };
   const quirk = ([n, d, k, v]) => KEYS[k] ? mod(n, d, k, KEYS[k][0], KEYS[k][1], v, KEYS[k][2]) : k === 'crowd' ? ev(n, d, k, () => api.crowd()) : ev(n, d, k, 0, 0, BEATS[k]);
   // a rule nobody wrote: random numbers, random name
   function law() {

@@ -15,7 +15,11 @@ README has the file table. Also:
 - `ZONES` in `data.js` is the stage list. `ANY` is the last one (Anything). Adding a stage: insert before Anything, add its music in `music.js` (`PLAY`, `TRACKS`, trims), its riddle check in `secrets()`, and bump the number in the "Reach the last stage" mission.
 - Saves live in `localStorage.sever4`. They store mission positions, so new missions go at the end of `MISSIONS`. Renaming the key resets every player.
 - Riddles are stored as zone + 0 (Medium), 10 (Easy) or 20 (Hard); Anything is 30.
-- `special()` in `game.js` makes the late obstacles: hologram `fk`, jaw `jaw`, laser `las`, vanishing `dim`.
+- `obstacle(kind, ...)` in `game.js` builds one row with one safe lane: 0 hologram `fk`, 1 jaw `jaw`, 2 laser `las`, 3 vanishing `dim`, 4 jumping `tk`, 5 swelling fire `gr`. Hammers belong to stage 2, moving walls to 3, sliding doors to 4.
+- `q` in `genBar()` runs from 0 to 1 inside a stage and makes it denser and more like itself towards the Warden.
+- Limits on cuts and black holes are numbers in `MODES` (`cool`, `lock`, `heat`, `back`, `hole`, `cold`), used by `recharge()`, `cut()` and `need()`. Multiplayer and the tutorial ignore them.
+- The Warden attacks for `att` beats (`volley()`, one attack per stage) and is open for `win` beats (`w.open`). Only then can a cut hurt him.
+- Ending: the last Warden or the stage 10 riddle calls `goal()`, then `deliver()` plays `ENDING` and shows the results. `save.home` lists the modes finished.
 - `STORY` in `data.js` pairs line by line with `SHOTS` in `story()` and with bars of `scene()` in `music.js`.
 - The content security policy in `index.html` blocks inline scripts, inline styles and all outside connections.
 

@@ -22,10 +22,10 @@ const html = text('index.html'); for (const [, f] of html.matchAll(/(?:src|href)
 // 3. security: strict policy, no inline code, no outside requests, multiplayer still locked
 const csp = html.match(/Content-Security-Policy" content="([^"]+)"/)?.[1] || ''; ok(csp.startsWith("default-src 'none'") && !csp.includes('unsafe'), 'the content security policy got weaker');
 ok(!/<script(?![^>]*src=)/.test(html) && !/ on\w+="/.test(html) && !/ style="/.test(html), 'index.html has inline code or styles');
-const { MULTIPLAYER, STORY, ZONES, MISSIONS, WHY } = await import('../data.js'); ok(MULTIPLAYER || !csp.includes('wss:'), 'multiplayer is locked but the policy allows its server');
+const { MULTIPLAYER, STORY, ENDING, ZONES, MISSIONS, WHY } = await import('../data.js'); ok(MULTIPLAYER || !csp.includes('wss:'), 'multiplayer is locked but the policy allows its server');
 
 // 4. content
-ok(STORY.length === 14 && STORY.every(l => l.length === 3) && ZONES.length === 11 && ZONES.every(z => z.r && z.h && z.why && z.q.length === 3 && z.p.length === 9) && MISSIONS.every(m => m.n > 0 && m.r > 0) && Object.values(WHY).every(w => w.length === 3), 'data.js is incomplete');
+ok(STORY.length === 14 && ENDING.length === 8 && [...STORY, ...ENDING].every(l => l.length === 3) && ZONES.length === 11 && ZONES.every(z => z.r && z.h && z.why && z.q.length === 3 && z.p.length === 9) && MISSIONS.every(m => m.n > 0 && m.r > 0) && Object.values(WHY).every(w => w.length === 3), 'data.js is incomplete');
 const { daily, dayName } = await import('../daily.js'); let last = '';
 for (let i = 0; i < 1500; i++) { const d = new Date(2026, 0, 1 + i), a = daily(dayName(d)), b = JSON.stringify(a); if (b !== JSON.stringify((daily('2000-1-1'), daily(dayName(d)))) || b === last || a.twists[0][1] === a.twists[1][1] || new Set(a.jobs.map(j => j.k)).size !== 3 || a.jobs.some(j => !(j.n > 0))) { bad.push('the daily for ' + dayName(d) + ' is broken'); break; } last = b; }
 

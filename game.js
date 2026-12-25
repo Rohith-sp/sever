@@ -3,7 +3,7 @@ import * as X from './shaders.js';
 import * as M from './music.js';
 import { daily, dayName } from './daily.js';
 import { card, rank } from './card.js';
-import { MULTIPLAYER, STORY, ZONES, MODES, SHIPS, MISSIONS, WHY } from './data.js';
+import { MULTIPLAYER, STORY, ENDING, ZONES, MODES, SHIPS, MISSIONS, WHY } from './data.js';
 import { director } from './chaos.js';
 
 /* Sever
@@ -18,7 +18,7 @@ const FRESH = {}, tidy = d => {
   d.reach = clamp(d.reach | 0, 0, ANY); d.mode = clamp(d.mode | 0, 0, 2); d.gfx = clamp(d.gfx | 0, 0, 4); if (![0, 30, 60].includes(d.cap)) d.cap = 0; if (typeof d.calm !== 'boolean') d.calm = null; d.auto = d.auto && clamp(d.auto, .5, 1); d.track = clamp(d.track | 0, 0, M.TRACKS.length - 1); d.light = Math.max(0, d.light); d.sens = clamp(d.sens, .5, 2); d.own = d.own.filter(i => SHIPS[i]); if (!d.own.includes(0)) d.own.push(0); if (!SHIPS[d.ship]) d.ship = 0;
   if (d.echo && !(Array.isArray(d.echo) && d.echo.length === LOOP * REC && d.echo.every(Number.isFinite))) d.echo = null; if (d.dm && !(d.dm.c && Array.isArray(d.dm.done))) d.dm = null;
 };
-const save = (() => { let d = { best: 0, echo: null, mute: false, cutOk: 0, holeOk: 0, light: 0, own: [0], ship: 0, reach: 0, count: {}, done: [], day: '', dayBest: 0, quiet: false, track: 0, any: 0, v: 2, scare: null, tut: 0, mode: 0, clear: {}, pre: 0, found: [], story: 0, aid: [0, 0], dm: null, won: '', streak: 0, fails: {}, still: false, hard: false, sens: 1, gfx: 0, soft: false, cap: 0, calm: null, fps: false, auto: 0 }; Object.assign(FRESH, structuredClone(d)); try { const old = JSON.parse(localStorage.sever4 || '{}') || {};
+const save = (() => { let d = { best: 0, echo: null, mute: false, cutOk: 0, holeOk: 0, light: 0, own: [0], ship: 0, reach: 0, count: {}, done: [], day: '', dayBest: 0, quiet: false, track: 0, any: 0, v: 2, scare: null, tut: 0, mode: 0, clear: {}, pre: 0, found: [], story: 0, home: [], aid: [0, 0], dm: null, won: '', streak: 0, fails: {}, still: false, hard: false, sens: 1, gfx: 0, soft: false, cap: 0, calm: null, fps: false, auto: 0 }; Object.assign(FRESH, structuredClone(d)); try { const old = JSON.parse(localStorage.sever4 || '{}') || {};
   if (old.tut !== undefined && !old.v) { if (old.reach === 5) old.any = 1; if (Array.isArray(old.found)) old.found = old.found.map(k => k === 5 ? 30 : k); if (old.fails?.[5]) { old.fails[30] = old.fails[5]; delete old.fails[5]; } } // before the five extra stages, Anything was number 5
   Object.assign(d, old); d.v = 2; tidy(d); for (const k of ['sever3', 'sever2', 'sever', 'peekabruh', 'thumbra']) localStorage.removeItem(k); } catch (e) {} return d; })();
 // Text starts large and steps down only until the screen's content fits, so every phone gets the biggest type it can hold.
@@ -43,18 +43,28 @@ let G, mode = 'title';
 let gs0 = 1; const gr = () => { gs0 = gs0 + 0x6D2B79F5 | 0; let t = Math.imul(gs0 ^ gs0 >>> 15, 1 | gs0); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 function reset(auto, zone = 0, seed = 0, diff) { const daily = !!seed && diff === undefined; // diff: a dare brings its own difficulty, and is not a daily
   const ship = SHIPS[save.ship], md = diff ?? (auto || seed ? 1 : save.mode); gs0 = seed ||= 1 + (rnd() * 1e9 | 0);
-  G?.c?.stop(); M.sfx.hush(0); G = { auto, war: null, fin: null, won: 0, dl: null, odd: 0, md, mo: MODES[md], hardW: 0, pre: 0, preAt: 0, tut: null, steerK: 1, homing: 0, fps: 0, bob: 0, wrong: 0, hush: 0, q: {}, hits: [], idle: 0, roll: 0, rev: 0, size: 1, surge: 0, eye: 0, look: ANY, trk: 8, c: null, zone, zb: 0, ship, max: ship.hull + MODES[md].hull, daily, seed, z0: zone, foe: 0, boss: null, chain: 0, near: 0, holo: 0, holes: 0, ncut: 0, lights: 0, wardens: 0, fed: 0, clean: 0, cleanBest: 0, chainBest: 1, b: 0, bpm: 126, ts: 1, D: 0, x: 0, tx: 0, vx: 0, y: 0, score: 0, hull: ship.hull + MODES[md].hull, inv: 0, cuts: 3, orbs: 0, sev: 0, crushed: 0, killed: 0,
+  G?.c?.stop(); M.sfx.hush(0); G = { auto, war: null, fin: null, won: 0, dl: null, odd: 0, md, mo: MODES[md], hardW: 0, pre: 0, preAt: 0, tut: null, steerK: 1, homing: 0, fps: 0, bob: 0, wrong: 0, hush: 0, q: {}, hits: [], idle: 0, roll: 0, rev: 0, size: 1, surge: 0, eye: 0, look: ANY, trk: 8, c: null, zone, zb: 0, ship, max: ship.hull + MODES[md].hull, daily, seed, z0: zone, foe: 0, boss: null, chain: 0, near: 0, holo: 0, holes: 0, ncut: 0, lights: 0, wardens: 0, fed: 0, clean: 0, cleanBest: 0, chainBest: 1, b: 0, bpm: 126, ts: 1, D: 0, x: 0, tx: 0, vx: 0, y: 0, score: 0, hull: ship.hull + MODES[md].hull, inv: 0, cuts: 3, lock: 0, used: 0, cold: 0, goal: 0, home: 0, orbs: 0, sev: 0, crushed: 0, killed: 0,
     haz: [], coins: [], gaps: [], ech: [], rec: new Float32Array(LOOP * REC), ri: -1, loop: 0, gen: 0, lane: 2, lastGap: 0,
     cut: null, cityOff: 0, cityCut: null, hole: null, shake: 0, kickCam: 0, flash: 0, hit: 0, wave: 0, dead: 0, t: 0, slow: false };
   if (!auto && save.echo) G.ech.push({ rec: save.echo, i: 0, born: 4, soft: 1 });
 }
 // Easy is one long slope: 0 at the first beat of the first zone, 1 at the last Warden, with no jump between zones
 const climb = (b = G.b) => clamp((G.zone + clamp((b - G.zb) / 64, 0, 1)) / ANY, 0, 1);
-const tempo = () => { const t = (G.b - G.zb) / 32; return (G.war ? 126 + Math.min(50, G.b / 5) : G.zone === ANY ? 126 + Math.min(46, Math.max(0, t) * 4) : G.md === 0 ? 106 + climb() * 54 : Math.min(176, 116 + Math.min(G.zone, 4) * 6 + Math.max(0, G.zone - 4) * 2.5 + G.mo.bpm + clamp(t, 0, 3) * 3)) + G.surge; }; // the last stage starts calm and climbs for minutes
+const tempo = () => { const t = (G.b - G.zb) / 32; return (G.war ? 126 + Math.min(50, G.b / 5) : G.zone === ANY ? 126 + Math.min(46, Math.max(0, t) * 4) : G.md === 0 ? 106 + climb() * 54 : Math.min(176, 116 + Math.min(G.zone, 4) * 6 + Math.max(0, G.zone - 4) * 2.5 + G.mo.bpm - 4 + clamp(t, 0, 3) * 6)) + G.surge; }; // the last stage starts calm and climbs for minutes
 const rel = d => { const c = G.cut; let r = d - G.D; if (c && d >= c.d1) r -= C * ease(c.p); return r; };
 
+// one row with one safe lane, s. The first four belong to the late stages, 4 to Event Horizon, 5 to Ember Ring
+function obstacle(kind, d, s, fill, rnd) {
+  const put = (i, o) => G.haz.push({ k: 'b', d, x: LANE(i), w: 2.5, h: 2.6 + rnd() * 2.6, z: 1.6, s: rnd(), ...o });
+  if (kind === 0) { const far = (s + 2 + (rnd() * 2 | 0)) % 5, both = rnd() < .4; for (let i = 0; i < 5; i++) if (i !== s || !both) put(i, { w: 2.92, h: 5.6, z: 1.1, fk: i === s || both && i === far ? 1 : 0 }); } // a solid row in which one wall is only a hologram
+  else if (kind === 1) { const e = LANE(s), mk = (a, c, dir) => { const w = c - a; if (w > .5) G.haz.push({ k: 'b', d, x: (a + c) / 2 - dir * (w * .7 + 1), w, h: 4.4 + rnd(), z: 2, s: rnd(), jaw: 1, sl: dir * (w * .7 + 1) }); }; mk(-7.6, e - 1.5, 1); mk(e + 1.5, 7.6, -1); } // two jaws that shut around one lane
+  else if (kind === 2) { let n = 0; for (let i = 0; i < 5; i++) if (i !== s && (n < 2 || rnd() < fill * .7)) { put(i, { d: d + U * .3, w: 1.7, h: 3, z: U * .5, las: 1, first: !n }); n++; } } // whole lanes that light up, then fire
+  else if (kind === 3) { for (let i = 0; i < 5; i++) if (i !== s && rnd() < .92 * fill) put(i, { w: 2.6, h: 4.2, z: 1.4, dim: 1 }); }                                    // walls that vanish as you reach them
+  else if (kind === 4) { const dir = rnd() < .5 ? 1 : -1; for (let i = 0; i < 5; i++) if (i !== s && rnd() < .95 * fill) put(i, { h: 4.6, z: 1.4, tk: dir }); }          // time stutters: the row jumps a lane and back on every beat
+  else for (let i = 0; i < 5; i++) if (i !== s && rnd() < .85 * fill) put(i, { w: 1, h: 2, z: 1.4, gr: 1 });                                                            // fires that swell as you get near
+}
 function genBar() {
-  const rnd = gr, n = G.gen / 4, zq = G.pre ? 0 : (G.gen - G.zb) / 32, Z = G.pre ? 1 : G.zone === ANY ? clamp(zq * 1.1 | 0, 0, 4) : G.zone, o5 = G.zone === ANY, slope = !o5 && !G.war && G.md === 0 ? climb(G.gen) : -1, mo = o5 ? MODES[1] : slope < 0 ? G.mo : { ...G.mo, fill: .55 + slope * .35, dense: .1 + slope * .9, door: rnd() < (slope - .35) * 1.4 ? 0 : 1, gap: slope < .15 ? 2 : slope < .6 ? 1 : 0 }, tricky = slope < 0 ? .5 : .15 + slope * .4, L = Math.min(Z, 4) + Math.max(0, Z - 4) * .2 + Math.max(0, zq) * (o5 ? .25 : 1) + (o5 ? 0 : G.md - 1) * .6, quiet = !G.war && zq > 1.85 && !(G.boss && G.boss.dead), at = b => (G.gen + b) * U;
+  const rnd = gr, n = G.gen / 4, zq = G.pre ? 0 : (G.gen - G.zb) / 32, Z = G.pre ? 1 : G.zone === ANY ? clamp(zq * 1.1 | 0, 0, 4) : G.zone, o5 = G.zone === ANY, q = o5 || G.pre || G.war ? 1 : clamp((G.gen - G.zb) / 60, 0, 1), slope = !o5 && !G.war && G.md === 0 ? climb(G.gen) : -1, mo = o5 ? MODES[1] : slope < 0 ? { ...G.mo, fill: G.mo.fill * (.78 + q * .27), dense: G.mo.dense * (.35 + q * .8) } : { ...G.mo, fill: .55 + slope * .35, dense: .1 + slope * .9, door: rnd() < (slope - .35) * 1.4 ? 0 : 1, gap: slope < .15 ? 2 : slope < .6 ? 1 : 0 }, L = Math.min(Z, 4) + Math.max(0, Z - 4) * .2 + Math.max(0, zq) * (o5 ? .25 : 1) + (o5 ? 0 : G.md - 1) * .6, quiet = !G.war && zq > 1.85 && !(G.boss && G.boss.dead), at = b => (G.gen + b) * U;
   const block = (b, i, o) => G.haz.push({ k: 'b', d: at(b), x: LANE(i), w: 2.5, h: 2.6 + rnd() * 2.6, z: 1.6, s: rnd(), ...o });
   const walk = m => { G.lane = clamp(G.lane + (rnd() * (2 * m + 1) | 0) - m, 0, 4); return G.lane; };
   // lights come in shapes. Each one starts and ends on the safe lane, so following it never leads into a wall; none repeats twice running
@@ -79,23 +89,20 @@ function genBar() {
     case 4: for (let r = 0; r < 3; r++) for (const [k, o] of [[0, 0], [.18, -1.4], [.18, 1.4], [.36, 0]]) lit(.3 + r * 1.25 + k, side * (r - 1) * 4 + o); break; // three diamonds
   } };
   // the four late obstacles. In every row one lane is safe, and the lights lead to it
-  const special = kind => { const step = kind !== 1 && L > 4 && rnd() < mo.dense * .5 ? 1 : 2; let prev = G.lane; for (let b = 0; b < 4; b += step) { const s = walk(step > 1 ? 2 : 1), far = (s + 2 + (rnd() * 2 | 0)) % 5;
-    if (kind === 0) { const both = rnd() < .4; for (let i = 0; i < 5; i++) if (i !== s || !both) block(b, i, { w: 2.92, h: 5.6, z: 1.1, fk: i === s || both && i === far ? 1 : 0 }); }                     // a solid row in which one wall is only a hologram
-    else if (kind === 1) { const e = LANE(s), mk = (a, c, dir) => { const w = c - a; if (w > .5) G.haz.push({ k: 'b', d: at(b), x: (a + c) / 2 - dir * (w * .7 + 1), w, h: 4.4 + rnd(), z: 2, s: rnd(), jaw: 1, sl: dir * (w * .7 + 1) }); }; mk(-7.6, e - 1.5, 1); mk(e + 1.5, 7.6, -1); } // two jaws that shut around one lane
-    else if (kind === 2) { let n = 0; for (let i = 0; i < 5; i++) if (i !== s && (n < 2 || rnd() < mo.fill * .7)) { G.haz.push({ k: 'b', d: at(b) + U * .3, x: LANE(i), w: 1.7, h: 3, z: U * .5, s: rnd(), las: 1, first: !n }); n++; } }   // whole lanes that light up, then fire
-    else for (let i = 0; i < 5; i++) if (i !== s && rnd() < .92 * mo.fill) block(b, i, { w: 2.6, h: 4.2, z: 1.4, dim: 1 });                                                                       // walls that vanish as you reach them
-    coins(b - step, b, prev, s); prev = s; } };
-  const calm = G.auto ? 1 : 2; if (G.menu || G.tut || G.fin) { G.gen += 4; return; }
+  const special = kind => { const step = kind !== 1 && kind !== 2 && kind !== 4 && q > .5 && rnd() < mo.dense * .5 ? 1 : 2; let prev = G.lane; for (let b = 0; b < 4; b += step) { const s = walk(step > 1 ? 2 : 1); obstacle(kind, at(b), s, mo.fill, rnd); coins(b - step, b, prev, s); prev = s; } };
+  const calm = G.auto ? 1 : 2; if (G.menu || G.tut || G.fin || G.goal) { G.gen += 4; return; }
   if (quiet) figure();
   else if (n < calm) figure();
-  else if (n - G.lastGap >= (L > 2 ? 2 : 3) + mo.gap && n >= calm + 1 && (n - G.lastGap >= 5 + mo.gap || rnd() < .55)) { G.lastGap = n; G.gaps.push({ a: at(1), b: at(2.5) }); }
-  else if (!G.pre && !G.war && Z > 4 && Z < ANY && rnd() < (Z === ANY - 1 ? .85 : .62)) special(Z === ANY - 1 ? rnd() * 4 | 0 : Z - 5);
-  else if (o5 && !G.pre && zq > 2 && rnd() < .3) special(rnd() * 4 | 0);
+  else if (n - G.lastGap >= (G.war || o5 ? 3 : 4) + mo.gap && n >= calm + 1 && (n - G.lastGap >= 6 + mo.gap || rnd() < .5)) { G.lastGap = n; G.gaps.push({ a: at(1), b: at(2.5) }); }
+  else if (!G.pre && !G.war && Z > 4 && Z < ANY && rnd() < .45 + q * .45) special(Z === ANY - 1 ? rnd() * 5 | 0 : Z - 5);
+  else if (!G.pre && !G.war && !o5 && (Z === 0 || Z === 4) && rnd() < .3 + q * .5) special(Z ? 4 : 5);
+  else if (o5 && !G.pre && zq > 2 && rnd() < .3) special(rnd() * 6 | 0);
   else {
-    const r = rnd(), dense = L > .9 && rnd() < Math.min(.85, (.2 + L * .12) * mo.dense), mv = Z >= 2 && rnd() < tricky, slide = Z >= 3 && rnd() < tricky + .05; let prev = G.lane;
+    // before the last stage each trick stays in its own district: hammers in 2, moving walls in 3, sliding doors in 4
+    const own = !o5 && !G.pre && !G.war, sig = own && rnd() < .4 + q * .5, r = sig && Z === 1 ? .9 : sig && Z === 2 ? .2 : sig && Z === 3 ? .5 : rnd() * (own && Z !== 1 ? .7 : 1), dense = L > .9 && rnd() < Math.min(.85, (.2 + L * .12) * mo.dense), mv = own ? sig && Z === 2 : Z >= 2 && rnd() < .5, slide = own ? sig && Z === 3 : Z >= 3 && rnd() < .55; let prev = G.lane;
     for (let b = 0; b < 4; b += dense ? 1 : 2) {
       const s = walk(dense ? 1 : 2);
-      if (r < .42) { for (let i = 0; i < 5; i++) if (i !== s && rnd() < .72 * mo.fill) block(b, i, mv ? { mv: 1, w: 2.2, ph: rnd() < .5 ? 1 : -1 } : {}); }       // pillars; from the third zone some of them move
+      if (r < .42) { for (let i = 0; i < 5; i++) if (i !== s && rnd() < .72 * mo.fill) block(b, i, mv ? { mv: 1, w: 2.2, ph: rnd() < .5 ? 1 : -1 } : {}); }       // pillars, still or swinging
       else if (r < .7) { const o = s < 4 ? s + 1 : s - 1; for (let i = 0; i < 5; i++) if (i !== s && !((mo.door || L < 3) && i === o)) block(b, i, { w: 2.92, h: 6.5, z: 1.1, sl: slide ? (s < 2 ? 1 : -1) * 2.9 : 0 }); } // wall with a door
       else { for (let i = 0; i < 5; i++) if (i !== s && rnd() < (Z ? .8 : .6) * mo.fill) block(b, i, Z ? { ham: 1, h: 7, w: 2.4, z: 2.4 } : { h: 1.5, z: 3 }); }                // hammers dropping on the beat
       coins(b - (dense ? 1 : 2), b, prev, s); prev = s;
@@ -110,23 +117,32 @@ const HOT = [3.2, 1.25, .35], ICE = [.35, 1.6, 3], DARK = [.07, .075, .09];
 function smash(h, v = 24) { const z = rel(h.d); if (h.k === 'm') burst(h.x, 1, z, 8, 16, ICE, 1, .35); else { burst(h.x, h.h * .5, z, 9, v, DARK, 0, 1.1); burst(h.x, h.h * .4, z, 6, v * 1.3, HOT, 1, .3); } h.dead = 1; }
 
 const wt = () => mul() * (G.zone === ANY ? 2 : G.mo.pts), add2 = n => { G.score += n * wt(); }, mul = () => Math.min(5, 1 + (G.chain / 6 | 0)), link = (n = 1) => { G.chain = Math.min(30, G.chain + n); G.chainBest = Math.max(G.chainBest, mul()); };
-const bossIn = () => G.boss && !G.boss.dead && !G.boss.stun && G.boss.r > U * 1.3 && G.boss.r < U * 4.6;
+const bossIn = () => G.boss && !G.boss.dead && !G.boss.stun && G.boss.open && G.boss.r > U * 1.3 && G.boss.r < U * 4.6;
 const ready = () => G.gaps.find(g => g.a - G.D > U * 1.02 && g.b - G.D < U * 4.98);
+// ---- the two powers are limited, more so on harder modes (MODES in data.js) ----
+// Cuts: three charges, a wait between uses, and with two charges gone they overheat and refill slower. A cut that closes broken road or hits an open Warden gives charge back.
+// Black hole: every use costs more light than the last in the same stage, and it has to cool before lights count again.
+const lim = () => G.zone === ANY || G.war ? MODES[1] : G.mo, need = () => G.tut || G.war ? G.ship.hole : Math.round(G.ship.hole * lim().hole * (1 + .35 * G.used)), hot = () => !G.war && !G.tut && G.cuts < 2;
+const light = () => { if (G.cold <= 0) G.orbs = Math.min(need(), G.orbs + 1); };
+function recharge(dt) {
+  if (G.war) return; G.lock = Math.max(0, G.lock - dt); if (G.cold > 0) G.cold = Math.max(0, G.cold - dt); if (G.cuts < 3) G.cuts = Math.min(3, G.cuts + dt / (lim().cool * G.ship.cut / 8 * (hot() ? lim().heat : 1)));
+  if (hot() && !G.wasHot && !G.auto && !G.menu && mode === 'play') toast('Overheated. Cuts refill slower'); G.wasHot = hot();
+}
 function cut() {
-  if (G.dead || G.cityCut || G.cuts < 1) { if (G.cuts < 1 && !G.auto) { M.sfx.no(); buzz([25, 45, 25]); flashMsg('No cuts left', .5); }; return false; }
-  if (G.hint === 1 && !G.tut) save.aid[0]++; G.cuts--; G.ncut++; const d0 = G.D + U, d1 = d0 + C; let n = 0;
+  if (G.dead || G.cityCut || G.cuts < 1 || G.lock > 0) { if (!G.auto && !G.dead && !G.cityCut) { M.sfx.no(); buzz([25, 45, 25]); flashMsg(G.cuts < 1 ? 'No cuts left' : 'Cooling', .5); } return false; }
+  if (G.hint === 1 && !G.tut) save.aid[0]++; G.cuts--; G.ncut++; const d0 = G.D + U, d1 = d0 + C, sev = G.sev, hit = bossIn(), wall = !hit && G.boss && !G.boss.dead && !G.boss.stun && !G.tut && G.boss.r < U * 6; let n = 0; if (!G.war && !G.tut) G.lock = lim().lock;
   if (G.war) { const g = G.gaps.find(g => g.a >= d0 && g.b <= d1), w = G.haz.filter(h => !h.dead && !h.suck && h.k === 'b' && h.d >= d0 && h.d < d1).map(h => ({ off: (h.d - d0) / U, x: h.x, kind: h.ham ? 1 : h.h < 2 ? 2 : 0, w: h.w, h: h.h })); if (G.war.cut(w, g ? { off: (g.a - d0) / U, len: (g.b - g.a) / U } : null)) toast('Sent to your rival'); }
   for (const h of G.haz) if (!h.dead && h.d >= d0 && h.d < d1 + U * .8) { smash(h, 34); n++; }
   G.coins = G.coins.filter(c => c.d < d0 || c.d >= d1);
   const g2 = []; for (const g of G.gaps) { if (g.b <= d0 || g.a >= d1) { g2.push(g); continue; } G.sev++; if (g.a < d0 - 5) g2.push({ a: g.a, b: d0 }); if (g.b > d1 + 5) g2.push({ a: d1, b: g.b }); } G.gaps = g2;
   for (const e of G.ech) if (!e.dead && !e.war && G.b > e.born + 2) { const r = lead(e); if (r > U && r < U * 5) { e.dead = 1; G.killed++; n += 3; burst(ex(e), 1.2, r, 26, 30, ICE, 1, .5); } }
-  if (bossIn()) { wound(); n += 5; } link(1 + (n >> 1)); G.crushed += n; add2(250 + n * 100); G.cut = { d1, p: 0 }; G.cityCut = { a: d0, p: 0 }; G.shake = 1; G.kickCam = 1; G.wave = 1; buzz([25, 60, 90]); if (!G.auto) M.sfx.cut();
-  if (!G.auto && n > 3) flashMsg('+' + nf((250 + n * 100) * wt()), .8);
+  if (hit) { wound(); n += 5; G.cuts = Math.min(3, G.cuts + (G.war ? 0 : lim().back)); } else if (G.sev > sev && !G.war) G.cuts = Math.min(3, G.cuts + .5); if (wall) { flashMsg('Blocked', .7); M.sfx.any('horn', .35); burst(0, 8, G.boss.r - 4, 30, 26, ICE, 1, .5); } link(1 + (n >> 1)); G.crushed += n; add2(250 + n * 100); G.cut = { d1, p: 0 }; G.cityCut = { a: d0, p: 0 }; G.shake = 1; G.kickCam = 1; G.wave = 1; buzz([25, 60, 90]); if (!G.auto) M.sfx.cut();
+  if (!G.auto && n > 3 && !wall) flashMsg('+' + nf((250 + n * 100) * wt()), .8);
   if (G.slow) { G.slow = false; save.cutOk = 1; store(); } return true;
 }
 function hole() {
-  if (G.dead || G.hole || G.orbs < G.ship.hole) return false;
-  if (G.hint === 2 && !G.tut && !G.auto) save.aid[1]++; G.orbs = 0; G.full = 0; G.holes++; G.hole = { t: 0, n: 0, xs: [] }; if (G.war && G.war.hole()) toast('Slabs bounced back'); G.shake = .5; buzz([80, 40, 160]); if (!G.auto) M.sfx.open(); if (!G.auto) { save.holeOk = 1; store(); } return true;
+  if (G.dead || G.hole || G.orbs < need()) return false;
+  if (G.hint === 2 && !G.tut && !G.auto) save.aid[1]++; G.orbs = 0; G.full = 0; G.holes++; if (!G.war && !G.tut) { G.used++; G.cold = lim().cold; } G.hole = { t: 0, n: 0, xs: [] }; if (G.war && G.war.hole()) toast('Slabs bounced back'); G.shake = .5; buzz([80, 40, 160]); if (!G.auto) M.sfx.open(); if (!G.auto) { save.holeOk = 1; store(); } return true;
 }
 const HR = 58, HY = 11;
 function wound() {                      // the Warden loses a third of its ring and is thrown back up the road
@@ -134,20 +150,36 @@ function wound() {                      // the Warden loses a third of its ring 
   if (w.hp > 0) { if (!G.auto) flashMsg(w.hp + (w.hp > 1 ? ' cuts' : ' cut') + ' to go', 1); return; }
   w.dead = 1; G.wardens++; if (G.tut) { G.flash = .7; G.wave = 1; M.sfx.nova(); burst(0, 8, w.r, 110, 70, HOT, 1, 1.2); return; } if (!G.daily && G.zone < ANY) { const c = save.clear[G.zone] ||= []; if (!c.includes(G.md)) c.push(G.md); if (G.md === 2) G.hardW++; } add2(5000); G.lights += 40; G.hull = G.max; G.flash = 1; G.wave = 1; G.shake = 2.4; burst(0, 8, w.r, 110, 70, HOT, 1, 1.2);
   if (!G.auto) { M.sfx.nova(); buzz([60, 40, 60, 40, 240]); }
-  if (G.daily) return finale(); advance('Warden down');
+  if (G.daily) return finale(); if (G.zone === ANY - 1) return goal(); advance('Warden down');
 }
 function advance(how) {
-  G.c?.stop(); G.c = null; const was = G.zone, z = G.zone = Math.min(ANY, G.zone + 1); G.zb = Math.ceil(G.b / 4) * 4; G.q = {}; G.idle = 0; if (z === ANY && was < ANY) { G.pre = 1; G.preAt = Math.floor(G.b); } if (!G.auto) { if (!G.daily && open(was)) save.reach = Math.max(save.reach, G.zone); /* a dare on a locked stage opens nothing */ store(); flashMsg(how + '\n' + (G.pre ? '???' : ZONES[z].n), 2.4); if (z === ANY && save.scare === null) { store(); return warn(); } { const g = G, tell = (s, t) => s && setTimeout(() => { if (G === g && !g.dead) toast(s); }, t); tell(ZONES[z].why, 2600); if (z < ANY) tell(ZONES[z].tip, 5800); } }
+  G.c?.stop(); G.c = null; const was = G.zone, z = G.zone = Math.min(ANY, G.zone + 1); G.zb = Math.ceil(G.b / 4) * 4; G.q = {}; G.idle = 0; G.used = 0; G.cuts = Math.min(3, G.cuts + 1); if (z === ANY && was < ANY) { G.pre = 1; G.preAt = Math.floor(G.b); } if (!G.auto) { if (!G.daily && open(was)) save.reach = Math.max(save.reach, G.zone); /* a dare on a locked stage opens nothing */ store(); flashMsg(how + '\n' + (G.pre ? '???' : ZONES[z].n), 2.4); if (z === ANY && save.scare === null) { store(); return warn(); } { const g = G, tell = (s, t) => s && setTimeout(() => { if (G === g && !g.dead) toast(s); }, t); tell(ZONES[z].why, 2600); if (z < ANY) tell(ZONES[z].tip, 5800); } }
+}
+// every stage's Warden fights with what his district lost
+function volley(w, s) {
+  const z = G.tut ? 0 : G.zone >= ANY - 1 ? rnd() * 9 | 0 : G.zone, h = G.md === 2 || G.zone === ANY, far = Math.max(w.r, U * 4.2), safe = clamp(Math.round((G.x + 5.8) / 2.9) + (rnd() < .5 ? -1 : 1) * (1 + (h && rnd() < .4)), 0, 4);
+  const shot = (x, o) => G.haz.push({ k: 'm', d: G.D + w.r, x: clamp(x, -6.4, 6.4), w: 1.5, h: 1.6, z: .8, s: rnd(), y: 1, up: 6, v: .75, hot: 1, ...o }), row = k => { obstacle(k, G.D + far, safe, .8, rnd); if (h && k === 2) obstacle(k, G.D + far + U * 1.5, clamp(safe + (safe < 2 ? 1 : -1), 0, 4), .8, rnd); };
+  if (z === 0) { shot(G.x); if (G.md > 0 && !G.tut && s % 2) shot(G.x + (G.x > 0 ? -4.4 : 4.4)); }                         // aimed fire
+  else if (z === 1) for (const q of h ? [-4.4, 0, 4.4] : [0, G.x > 0 ? -4.4 : 4.4]) shot(G.x + q, { up: 26, v: .55 });      // hail from above
+  else if (z === 2) shot(G.x, { k: 'b', ball: 1, w: 3.2, h: 3.2, z: 3, v: .4, up: 4 });                                     // boulders
+  else if (z === 3) { shot(G.x, { v: 1.5 }); if (G.md) shot(G.x, { v: 1.15, d: G.D + w.r + U }); }                          // fast, then a second one behind it
+  else if (z === 4) for (const q of h ? [-3.6, 0, 3.6] : [0, 3.6]) shot(G.x + q, { mv: 1, ph: q ? -1 : 1, v: .5 });        // shots that swing
+  else if (z < 8) row(z - 5);                                                                                              // holograms, jaws, lasers
+  else shot(G.x, { k: 'b', dim: 1, w: 2.8, h: 3.4, z: 1.4, up: 0, v: .3 });                                                // something you saw a second ago
+  if (!G.auto) M.sfx.slam(0);
 }
 function warden(db) {
-  const w = G.boss; if (!w) { if (!G.menu && !G.tut && !G.war && !G.pre && G.b - G.zb >= 64) { G.boss = { hp: G.dl ? G.dl.hp : G.zone === ANY ? 3 : G.mo.boss + (G.zone === ANY - 1), full: G.dl ? G.dl.hp : G.zone === ANY ? 3 : G.mo.boss + (G.zone === ANY - 1), r: 330, t: 0, shot: 0, a: 0 }; if (!G.auto) { M.sfx.hunt(); buzz([90, 60, 90, 60, 260]); flashMsg('Warden', 1.6); } } return; }
+  const w = G.boss; if (!w) { if (!G.menu && !G.tut && !G.war && !G.pre && G.b - G.zb >= 64) { G.boss = { hp: G.dl ? G.dl.hp : G.zone === ANY ? 3 : G.mo.boss + (G.zone === ANY - 1), full: G.dl ? G.dl.hp : G.zone === ANY ? 3 : G.mo.boss + (G.zone === ANY - 1), r: 330, t: 0, shot: 0, a: 0 }; if (!G.auto) { M.sfx.hunt(); buzz([90, 60, 90, 60, 260]); flashMsg('Warden', 1.6); const q = G; setTimeout(() => { if (G === q && !q.dead) toast('Dodge first. Cut when he glows'); }, 1700); } } return; }
   if (w.dead) { w.dead += db; w.r += db * 40; if (w.dead > 9) G.boss = null; return; }
   w.t += db; w.a += db * (w.stun ? 2.4 : .55); w.hurt = Math.max(0, (w.hurt || 0) - db); if (w.stun) { w.stun = Math.max(0, w.stun - db); if (!w.stun) w.t = 0; }
-  const dive = !w.stun && w.t % 8 > 3.2, want = w.stun ? U * 11 : dive ? U * 3 : U * 6.6; w.r += (want - w.r) * Math.min(1, db * (dive ? 1.6 : 1.1)); w.y = lerp(w.y || 14, dive ? 7.5 : 11, Math.min(1, db));
-  const s = Math.floor(w.t / (G.zone === ANY ? 2 : Math.max(1, G.mo.shot - (G.zone > 2)))); if (!w.stun && w.t > 3 && s !== w.shot) { w.shot = s; const n = G.md === 0 && G.zone < ANY ? 1 : 1 + (G.zone > 0 && s % 2) + (G.zone > 3 && G.md > 1); for (let i = 0; i < n; i++) G.haz.push({ k: 'm', d: G.D + w.r, x: clamp(G.x + (i ? (i % 2 ? 4.4 : -4.4) : 0), -6.4, 6.4), w: 1.5, h: 1.6, z: .8, s: rnd(), y: 1, up: 6, v: .75, hot: 1 }); if (!G.auto) M.sfx.slam(0); }
+  // each round: he attacks for a while, then burns bright and can be cut. A cut at any other time bounces off
+  const m = lim(), len = 3 + m.att, at = w.t % (len + m.win), was = w.open; w.open = !w.stun && (G.tut ? w.t % 8 > 3.2 : at > len); const near = w.open || !G.tut && at > len - 1; if (w.open && !was && !G.auto && !G.tut) { M.sfx.any('ding', .8); buzz([35, 30, 35, 30, 35]); }
+  const want = w.stun ? U * 11 : near ? U * 3 : G.tut ? U * 6.6 : U * 5.4; w.r += (want - w.r) * Math.min(1, db * (near ? 1.6 : 1.1)); w.y = lerp(w.y || 14, w.open ? 7.5 : 11, Math.min(1, db));
+  if (G.tut) { const s = Math.floor(w.t / 3); if (!w.stun && w.t > 3 && s !== w.shot) { w.shot = s; volley(w, 0); } return; }
+  const pace = Math.max(1.5, m.shot - (G.zone > 5 ? .5 : 0) - (w.full - w.hp) * .25), s = Math.floor(w.t / pace); if (!w.stun && at > 2 && at < len - .6 && s !== w.shot && w.r < U * 9) { w.shot = s; volley(w, s); }
 }
 function hurt(why) {
-  if (G.inv > 0 || G.dead || film || G.fin) return; if (!G.auto) toast((G.tut ? 'Ouch, that was ' : '-1 life: ') + WHY[why][2]); if (G.tut) { G.tut.hit++; G.inv = 1.6; G.hit = 1; G.shake = .8; M.sfx.hit(); buzz(90); return; } G.hits.push(why); G.hull--; G.chain = 0; G.clean = -1; G.inv = 2.2; G.hit = 1; G.shake = 1.2; if (!G.auto) { M.sfx.hit(); buzz([170, 40, 70]); } burst(G.x, 1, 0, 16, 20, HOT, 1, .3);
+  if (G.inv > 0 || G.dead || film || G.fin || G.goal) return; if (!G.auto) toast((G.tut ? 'Ouch, that was ' : '-1 life: ') + WHY[why][2]); if (G.tut) { G.tut.hit++; G.inv = 1.6; G.hit = 1; G.shake = .8; M.sfx.hit(); buzz(90); return; } G.hits.push(why); G.hull--; G.chain = 0; G.clean = -1; G.inv = 2.2; G.hit = 1; G.shake = 1.2; if (!G.auto) { M.sfx.hit(); buzz([170, 40, 70]); } burst(G.x, 1, 0, 16, 20, HOT, 1, .3);
   if (G.hull <= 0) { G.dead = .001; if (!G.auto) buzz([320, 50, 140, 50, 80, 50, 40]); G.c?.stop(); G.why = why; if (!G.auto) { msgT = 0; $('msg').className = ''; M.sfx.die(); } burst(G.x, 1, 0, 60, 34, HOT, 1, .5); burst(G.x, 1, 0, 30, 24, DARK, 0, .8); G.flash = 1; }
 }
 const lead = e => { if (e.war) return U * 1.5; const want = U * (2.3 + e.i * .85), k = clamp((G.b - e.born) / 3, 0, 1); return lerp(320, want, 1 - (1 - k) ** 3); };
@@ -155,13 +187,13 @@ const ex = (e, off = 0) => { if (e.war) return e.at(off * 60000 / G.bpm); const 
 
 function pilot(dt) {                    // plays the title screen, and the test runs
   let best = 1e9, bx = G.tx; for (let x = -6.6; x <= 6.6; x += .4) { let c = Math.abs(x - G.x) * .12 + Math.abs(x) * .02;
-    for (const h of G.haz) { if (h.dead || h.fk) continue; const r = h.d - G.D; if (r < -2 || r > U * 1.7) continue; const hx = h.sl || h.mv ? spot(h, Math.max(0, r / U)) : h.x, o = h.w / 2 + 1.25 - Math.abs(x - hx); if (o > 0) c += (10 + o * 3) * (1.9 - r / U); }
+    for (const h of G.haz) { if (h.dead || h.fk) continue; const r = h.d - G.D; if (r < -2 || r > U * 1.7) continue; const hx = h.sl || h.mv || h.tk ? spot(h, Math.max(0, r / U)) : h.x, o = h.w / 2 + 1.25 - Math.abs(x - hx); if (o > 0) c += (10 + o * 3) * (1.9 - r / U); }
     for (const q of G.coins) { const r = q.d - G.D; if (r > 0 && r < U * .8 && Math.abs(q.x - x) < 1) c -= .7; } if (c < best) { best = c; bx = x; } }
   G.tx += clamp(bx - G.tx, -26 * dt, 26 * dt);
-  const g = ready(); if (g && g.a - G.D < U * 1.6 && !G.cityCut) cut(); if (bossIn() && G.boss.t % 8 > 5.5 && G.cuts >= 1.2) cut(); if (G.orbs >= G.ship.hole && G.b % 8 < .1) hole();
+  const g = ready(); if (g && g.a - G.D < U * 1.6 && !G.cityCut) cut(); if (bossIn() && G.cuts >= 1.2) cut(); if (G.orbs >= need() && G.b % 8 < .1) hole();
 }
 // where a moving wall will be `k` beats from now
-const spot = (o, k) => o.mv ? clamp(o.x0 + Math.sin((G.b + k) * Math.PI / 4) * (G.zone === ANY ? 2 : G.mo.sway) * o.ph, -6.9, 6.9) : (e => o.x0 + o.sl * (o.jaw ? Math.max(e, .45 * Math.abs(Math.sin((G.b + k) * Math.PI / 2))) : e))(ease(clamp((2.6 - ((o.d - G.D) / U - k)) / 1.2, 0, 1)));
+const spot = (o, k) => o.tk ? (n => { if (n <= 0) return o.x0; const m = Math.floor(n) % 2 ? 0 : 1; return o.x0 + o.tk * 2.9 * lerp(1 - m, m, ease(clamp(n % 1 / .25, 0, 1))); })((o.d - G.D) / U - k - 1.1) : o.mv ? clamp(o.x0 + Math.sin((G.b + k) * Math.PI / 4) * (G.zone === ANY ? 2 : G.mo.sway) * o.ph, -6.9, 6.9) : (e => o.x0 + o.sl * (o.jaw ? Math.max(e, .45 * Math.abs(Math.sin((G.b + k) * Math.PI / 2))) : e))(ease(clamp((2.6 - ((o.d - G.D) / U - k)) / 1.2, 0, 1)));
 // what the road feels like: lanes, rails, the beat of a Warden, a heartbeat on your last hull
 function feel(db) {
   const g = G, f = g.feel ||= { lane: 2, mul: 1, half: 0, rail: 0, cuts: 3 }; if (g.dead || g.menu) return;
@@ -192,26 +224,32 @@ function finBeat(b) {
   if (w.spin) g.roll += .8; if (w.slabs && k > 2) slab(); else if (k % 6 === 5) slab();
   if (w.party && k === 4) { on('Disco'); g.c.start(g.c.EV.find(e => e.n === 'Family reunion'), true); M.sfx.any('roar2', .6); }
   if (w.reboot) { if (k === 4) g.c.fake(['Reality not responding', '…', 'Turning it off and on again.']); if (k > 6 && k % 2) on(['1987', 'Negative', 'Mirror world', 'Lights out', 'Disco'][(k >> 1) % 5]); }
-  if (w.sneeze) { if (k === 4 || k === 10) { for (let r = 0; r < 3; r++) for (let i = 0; i < 5; i++) g.haz.push({ k: 'b', d: g.D + U * (3 + r * .7), x: LANE(i), w: 2.6, h: 5, z: 1.4, s: rnd() }); g.orbs = g.ship.hole; g.hole = null; hole(); } if (k === 9 || k === 15) { g.shake = 2.4; g.kickCam = 1; M.sfx.any('horn', .9); burst(0, HY, 58, 160, 95, HOT, 1, 1.4); } }
+  if (w.sneeze) { if (k === 4 || k === 10) { for (let r = 0; r < 3; r++) for (let i = 0; i < 5; i++) g.haz.push({ k: 'b', d: g.D + U * (3 + r * .7), x: LANE(i), w: 2.6, h: 5, z: 1.4, s: rnd() }); g.orbs = 999; g.hole = null; hole(); } if (k === 9 || k === 15) { g.shake = 2.4; g.kickCam = 1; M.sfx.any('horn', .9); burst(0, HY, 58, 160, 95, HOT, 1, 1.4); } }
   if (k === 17) { g.flash = 1; g.wave = 1; g.kickCam = 1; M.sfx.nova(); } if (k >= 20) g.won = 1;
 }
 const finShow = () => { const f = G.fin, t = G.t, n = f.say[1].pizza ? 60 : 22; for (let i = 0; i < n; i++) { const y = ((i * 7.3 - t * (7 + i % 4)) % 34 + 34) % 34; put(blocks, Math.sin(i * 7.1) * 11, y, -(8 + i * 5.3 % 80), t * 2 + i, t + i, i, 1.7, .28, 1.7, [.5, .33, .16], .5); } };
 const finCam = () => { // up through the middle of the tube, swinging side to side, and back down behind the ship
   const k = clamp((G.b - G.fin.b0 - .5) / 18, 0, 1), h = Math.sin(k * Math.PI), a = Math.sin(k * Math.PI * 2); cam.fov += h * 12; cam.position.set(G.x * .8 + a * 11, 4.1 + h * 13, 9.6 + h * 7); cam.look(G.x * .8 * (1 - h) - a * 4, 4.6 + h * 5, -34);
 };
+// ---- the end of the road: the last Warden is down, or the bell was rung, and the pizza arrives ----
+function goal() { G.goal = .001; for (const o of G.haz) o.leave = 1; G.gaps = []; G.ech = []; G.surge = 30; if (!G.auto) flashMsg('Is that\na door?', 2.6); }
+function deliver() {
+  const run = G, md = G.md; run.c?.stop(); run.c = null; if (open(ANY - 1)) save.reach = ANY; add2(10000); store();
+  story(() => { G = run; mode = 'play'; wear(save.ship); G.surge = 0; G.won = G.home = 1; G.first = !save.home.includes(md); if (G.first) save.home.push(md); if (open(ANY)) pick = ANY; end(); }, true);
+}
 let kick = 0, lastBeat = -1;
 export function update(dt) {
   const g = G; g.t += dt; if (g.auto) pilot(dt);
   if (g.war) { if (g.war.hold()) { while (g.gen * U < g.D + 420) genBar(); return; } g.war.tick(g); const z = Math.min(4, g.b / 40 | 0); if (z !== g.zone) { g.zone = z; g.zb = Math.ceil(g.b / 4) * 4; flashMsg(ZONES[z].n, 1.4); } if (g.dead) g.war.dead(g); }
   if (g.zone === ANY && !g.menu && !g.dead && !g.tut) { if (!g.c) g.c = chaos(); if ((g.pre || g.b - g.zb > 2) && Math.floor(g.b) !== g.cb) { g.cb = Math.floor(g.b); g.c.beat(g.cb); } }
-  if (!g.auto && !g.menu && !g.dead && !g.tut && !g.war && g.zone < ANY) { const b = Math.floor(g.b); if (b !== g.cb) { g.cb = b; oddities(b); } }
-  if (g.tut) tutor(); else if (!g.auto && !g.menu && !g.dead && !g.daily && !g.war) secrets();
+  if (!g.auto && !g.menu && !g.dead && !g.tut && !g.war && !g.goal && g.zone < ANY) { const b = Math.floor(g.b); if (b !== g.cb) { g.cb = b; oddities(b); } }
+  if (g.tut) tutor(); else if (!g.auto && !g.menu && !g.dead && !g.daily && !g.war && !g.goal) secrets();
   const wantSlow = g.tut && tutSlow() || !g.auto && !g.war && !save.cutOk && !g.dead && !g.cityCut && g.cuts >= 1 && !g.menu && !!ready() && ready().a - g.D < U * 1.7; g.slow = wantSlow;
   g.ts += ((g.dead ? Math.max(.12, 1 - g.dead * 1.1) : wantSlow ? .1 : 1) - g.ts) * Math.min(1, dt * 9);
   g.bpm += (tempo() - g.bpm) * Math.min(1, dt); const db = dt * g.bpm / 60 * g.ts, D0 = g.D; g.b += db; g.D += db * U; if (!g.dead) g.score += db * 10 * wt(); warden(db); if (!g.auto) feel(db);
-  for (const o of g.haz) { if (g.homing && o.k === 'b' && !o.mv && !o.sl && !o.las && !o.fk && o.d - g.D > U * 1.1) o.x = clamp(o.x + clamp(g.x - o.x, -1, 1) * g.homing * db, -6.4, 6.4); if (o.leave) { o.lift = (o.lift || 0) + db * 9; if (o.lift > 40) o.dead = 1; } if (o.v) { o.d -= db * U * o.v; if (o.up > 0) o.up = Math.max(0, o.up - db * 4); } if (o.mv || o.sl) { if (o.x0 === undefined) o.x0 = o.x; o.x = spot(o, 0); } }
-  kick = Math.exp(-(g.b % 1) * 4.2); const bi = Math.floor(g.b); if (bi !== lastBeat) { lastBeat = bi; g.cuts = Math.min(3, g.cuts + 1 / (g.ship.cut * (g.zone === ANY ? 1 : g.mo.cut))); }
-  while (g.gen * U < g.D + 420) genBar();
+  for (const o of g.haz) { if (g.homing && o.k === 'b' && !o.mv && !o.sl && !o.tk && !o.las && !o.fk && o.d - g.D > U * 1.1) o.x = clamp(o.x + clamp(g.x - o.x, -1, 1) * g.homing * db, -6.4, 6.4); if (o.leave) { o.lift = (o.lift || 0) + db * 9; if (o.lift > 40) o.dead = 1; } if (o.v) { o.d -= db * U * o.v; if (o.up > 0) o.up = Math.max(0, o.up - db * 4); } if (o.gr && !o.suck) o.w = 1 + 1.5 * ease(clamp((3.2 - (o.d - g.D) / U) / 2, 0, 1)); if (o.mv || o.sl || o.tk) { if (o.x0 === undefined) o.x0 = o.x; o.x = spot(o, 0); } }
+  kick = Math.exp(-(g.b % 1) * 4.2); const bi = Math.floor(g.b); if (bi !== lastBeat) { lastBeat = bi; if (g.war) g.cuts = Math.min(3, g.cuts + 1 / g.ship.cut); } if (!g.dead) recharge(dt);
+  if (g.goal) { g.goal += db; g.gaps = []; } while (g.gen * U < g.D + 420) genBar();
   // steering
   const ox = g.x; if (!g.dead) { g.x += (g.tx - g.x) * (1 - Math.exp(-dt * 34 * g.ship.steer * g.steerK)); g.x = clamp(g.x, -6.9, 6.9); } g.vx = lerp(g.vx, (g.x - ox) / Math.max(dt, .001), Math.min(1, dt * 12));
   // remember this lap; turn finished laps into riders
@@ -224,17 +262,17 @@ export function update(dt) {
   if (g.hole) { const h = g.hole; h.t += db; const s = ease(clamp(h.t / 1, 0, 1)); h.s = s * (h.t > 7.6 ? 1 + (h.t - 7.6) * 1.6 : 1);
     for (const o of g.haz) { if (o.dead || o.suck) continue; const r = rel(o.d); if (r > 4 && r < 60 + 70 * s && s > .4) { o.suck = .001; o.sx = o.x; } }
     for (const e of g.ech) if (!e.dead && h.t > 2 && !e.soft) { e.dead = 1; g.killed++; g.score += 500; burst(ex(e), 1.2, lead(e), 26, 30, ICE, 1, .5); }
-    if (h.t > 8) { if (!g.dead && g.boss && !g.boss.dead && !g.boss.stun) wound(); link(4); if (g.war && h.xs.length) { const w = h.xs.slice(0, 12).map((x, i) => ({ off: .6 + (i / 3 | 0) * .85, x, kind: 0, w: 2.5, h: 3.4 })); if (g.war.cut(w, null)) toast('Fired back'); } g.hole = null; g.flash = 1; g.wave = 1; g.shake = 2; if (!g.auto) { M.sfx.nova(); buzz(220); } burst(0, HY, HR, 90, 70, HOT, 1, 1); add2(h.n * 60); if (!g.auto) flashMsg('+' + nf(h.n * 160 * wt()), .9); } }
+    if (h.t > 8) { if (!g.dead && bossIn()) wound(); else if (g.boss && !g.boss.dead && !g.boss.stun && !g.tut) { const m = lim(); g.boss.t = 3 + m.att; toast('His attack is gone. Cut him'); } link(4); if (g.war && h.xs.length) { const w = h.xs.slice(0, 12).map((x, i) => ({ off: .6 + (i / 3 | 0) * .85, x, kind: 0, w: 2.5, h: 3.4 })); if (g.war.cut(w, null)) toast('Fired back'); } g.hole = null; g.flash = 1; g.wave = 1; g.shake = 2; if (!g.auto) { M.sfx.nova(); buzz(220); } burst(0, HY, HR, 90, 70, HOT, 1, 1); add2(h.n * 60); if (!g.auto) flashMsg('+' + nf(h.n * 160 * wt()), .9); } }
   for (const o of g.haz) if (o.suck) { o.suck += db * .75; if (o.suck >= 1 && !o.dead) { o.dead = 1; if (g.hole && g.war && o.k === 'b') g.hole.xs.push(o.sx ?? 0); if (!g.auto) M.sfx.crush(0, .6); g.fed++; add2(100); if (g.hole) g.hole.n++; } }
   // contact
   if (!g.dead) {
     for (const o of g.haz) { if (o.dead || o.suck || o.leave) continue; const r = o.d - g.D, was = o.d - D0;
-      if (o.fk) { if (r < .5 && was >= .5 && Math.abs(o.x - g.x) < o.w / 2 + .3) { o.dead = 1; g.holo++; g.q.holo = (g.q.holo || 0) + 1; link(); add2(300); g.orbs = Math.min(g.ship.hole, g.orbs + 1); if (!g.auto) { M.sfx.any('glitch', .4); buzz([12, 18, 12], 1); } burst(o.x, 2, 0, 16, 20, ICE, 1, .25); } continue; }
+      if (o.fk) { if (r < .5 && was >= .5 && Math.abs(o.x - g.x) < o.w / 2 + .3) { o.dead = 1; g.holo++; g.q.holo = (g.q.holo || 0) + 1; link(); add2(300); light(); if (!g.auto) { M.sfx.any('glitch', .4); buzz([12, 18, 12], 1); } burst(o.x, 2, 0, 16, 20, ICE, 1, .25); } continue; }
       if (o.las && o.first && !o.lit && r < o.z / 2 + 1.7) { o.lit = 1; if (!g.auto) { M.sfx.any('zap', .5); buzz(30, 1); } }
       if (o.ham && !o.hitG && r < U * 1.05) { o.hitG = 1; if (r > 0) { g.shake = Math.max(g.shake, .3); if (!g.auto) { M.sfx.slam(o.x - g.x); buzz(Math.abs(o.x - g.x) < 4 ? 45 : 22, 1); } burst(o.x, .2, r, 4, 12, HOT, 1, .22); } }
-      if (was > -(o.z / 2 + .6) && r < o.z / 2 + 1.7 && Math.abs(o.x - g.x) < o.w / 2 + .72 * g.size) { o.by = 1; hurt(o.war ? 'slab' : o.ball ? 'ball' : o.rnd ? 'trap' : o.hot ? 'shot' : o.k === 'm' ? 'mine' : o.ham ? 'ham' : o.las ? 'las' : o.jaw ? 'jaw' : o.dim ? 'dim' : o.mv ? 'mv' : o.sl ? 'sl' : 'wall'); smash(o); } }
-    for (const o of g.haz) if (!o.by && !o.fk && !o.dead && !o.suck && o.d < g.D) { o.by = 1; const gap = Math.abs(o.x - g.x) - o.w / 2 - .72 * g.size; if (gap < 2.6 && !g.auto) { const near = gap < .55; M.sfx.pass(o.x - g.x, near); if (near) { g.near++; link(); add2(100 * (g.ship.near || 1)); if (g.ship.near) { g.orbs = Math.min(g.ship.hole, g.orbs + 1); g.lights++; } buzz([28, 25, 28], 1); burst(o.x + Math.sign(g.x - o.x) * o.w / 2, .8, 0, 5, 14, HOT, 1, .16); } } }
-    for (const o of g.coins) { const r = o.d - g.D; if (r < 1.5 && r > -2.5 && Math.abs(o.x - g.x) < 1.75) { o.dead = 1; g.orbs = Math.min(g.ship.hole, g.orbs + 1); g.lights++; add2(15); g.q.miss = 0; if (!g.auto) { if (g.wrong) M.sfx.any(['tap', 'no', 'ding', 'horn', 'tumbi', 'dholR', 'bell', 'laugh'][rnd() * 8 | 0], .5); else M.sfx.orb(o.x - g.x); buzz(10, 1); } burst(o.x, 1.1, r, 3, 9, [2.4, 2, 1.4], 1, .16); if (g.orbs === g.ship.hole && !g.auto && !g.full) { g.full = 1; M.sfx.full(); buzz(HAP.full); if (!save.holeOk || !g.told) { g.told = 1; flashMsg(pc ? 'Right-click' : 'Flick down', 2.4); } } } }
+      if (was > -(o.z / 2 + .6) && r < o.z / 2 + 1.7 && Math.abs(o.x - g.x) < o.w / 2 + .72 * g.size) { o.by = 1; hurt(o.war ? 'slab' : o.ball ? 'ball' : o.rnd ? 'trap' : o.hot && !o.dim ? 'shot' : o.k === 'm' ? 'mine' : o.ham ? 'ham' : o.las ? 'las' : o.jaw ? 'jaw' : o.dim ? 'dim' : o.tk ? 'tk' : o.gr ? 'gr' : o.mv ? 'mv' : o.sl ? 'sl' : 'wall'); smash(o); } }
+    for (const o of g.haz) if (!o.by && !o.fk && !o.dead && !o.suck && o.d < g.D) { o.by = 1; const gap = Math.abs(o.x - g.x) - o.w / 2 - .72 * g.size; if (gap < 2.6 && !g.auto) { const near = gap < .55; M.sfx.pass(o.x - g.x, near); if (near) { g.near++; link(); add2(100 * (g.ship.near || 1)); if (g.ship.near) { light(); g.lights++; } buzz([28, 25, 28], 1); burst(o.x + Math.sign(g.x - o.x) * o.w / 2, .8, 0, 5, 14, HOT, 1, .16); } } }
+    for (const o of g.coins) { const r = o.d - g.D; if (r < 1.5 && r > -2.5 && Math.abs(o.x - g.x) < 1.75) { o.dead = 1; light(); g.lights++; add2(15); g.q.miss = 0; if (!g.auto) { if (g.wrong) M.sfx.any(['tap', 'no', 'ding', 'horn', 'tumbi', 'dholR', 'bell', 'laugh'][rnd() * 8 | 0], .5); else M.sfx.orb(o.x - g.x); buzz(10, 1); } burst(o.x, 1.1, r, 3, 9, [2.4, 2, 1.4], 1, .16); if (g.orbs >= need() && !g.auto && !g.full) { g.full = 1; M.sfx.full(); buzz(HAP.full); if (!save.holeOk || !g.told) { g.told = 1; flashMsg(pc ? 'Right-click' : 'Flick down', 2.4); } } } }
     const q = g.gaps.find(q => q.a < g.D - .4 && q.b > g.D + .4); if (q) { if (g.inv <= 0) hurt(q.war ? 'slab' : g.cuts < 1 ? 'gapNone' : 'gapHad'); q.done = 1; } g.y = lerp(g.y, q ? -.8 : 0, Math.min(1, dt * 10));
   } else g.dead += dt;
   g.haz = g.haz.filter(o => !o.dead && o.d > g.D - 25); for (const o of g.coins) if (!o.dead && !o.by && o.d < g.D - 3) { o.by = 1; g.q.miss = (g.q.miss || 0) + 1; } g.coins = g.coins.filter(o => !o.dead && o.d > g.D - 12); g.gaps = g.gaps.filter(o => o.b > g.D - 40);
@@ -342,18 +380,18 @@ function draw() {
     else if (o.dim && !o.suck && z < U * 1.7) { if (g.md < 2 && kick > .72) put(blocks, x, y + o.h / 2, -z, 0, 0, 0, o.w, o.h, o.z, ICE, 1.6); if (!g.md) put(blocks, x, .04, -z, 0, 0, 0, o.w, .05, o.z, ICE, .8); }
     else if (o.k === 'm') { const p = 1 + kick * .28; put(spikes, x, 1.05 + y + (o.up || 0), -z, t * 2 + o.s * 6, t * 1.4, r, .72 * p * k, .72 * p * k, .72 * p * k, o.hot ? HOT : ICE); }
     else if (o.ball) put(spikes, x, 1.7 * k + y + (o.up || 0), -z, -g.D * .3 + o.d * .3, 0, r, 1.9 * k, 1.9 * k, 1.9 * k, [.16, .15, .17]);
-    else { put(blocks, x, y + o.h * k / 2, -z, r * .7, r * .5, r, o.w * k, o.h * k, o.z * k, o.war ? ICE : HOT, (.8 + kick * .5)); if (o.ham && y > 1 && z < U * 4 && !o.suck) put(blocks, x, .03, -z, 0, 0, 0, o.w, .05, o.z, HOT, .4 + 1.2 * (1 - y / 34)); } }
+    else { put(blocks, x, y + o.h * k / 2, -z, r * .7, r * .5, r, o.w * k, o.h * k, o.z * k, o.war || o.tk ? ICE : HOT, (o.gr ? 1.7 : .8) + kick * .5); if (o.ham && y > 1 && z < U * 4 && !o.suck) put(blocks, x, .03, -z, 0, 0, 0, o.w, .05, o.z, HOT, .4 + 1.2 * (1 - y / 34)); } }
   for (const o of g.coins) { const z = rel(o.d); if (z < 230) { const k = .34 * (1 + kick * .25); put(coins, o.x, 1.05, -z, 0, t * 3 + o.s * 6, 0, k, k * 1.45, k, [2.2, 1.75, 1.15]); } }
   for (const p of bits) { if (p.z < 1.5 && Math.hypot(p.x - g.x, p.z) > 2.5) continue; const k = p.s * Math.min(1, p.l * 2.5); put(chips, p.x, p.y, -p.z, p.r, p.r * .7, p.r * .4, k, k, k * (p.g ? 2.4 : 1), p.c, p.g ? p.l * .6 : 1); }
   for (const f of FL) { const z = ((f.z - (g.D + g.cityOff) - t * 40 * f.v) % 420 + 420) % 420 - 15; put(flow, f.x, f.y, -z, 0, 0, 0, .18, .18, f.l * 2.2, f.c); }
   const w = g.boss; if (w && w.r < 330 && !(w.dead > 1)) { // the Warden: a turning ring of slabs around a burning core
-    const n = 5 * w.hp + 1, y = w.y || 14, j = (w.hurt || 0) * .7; for (let i = 0; i < n; i++) { const a = w.a + i / n * 6.283, R0 = 8.2 + kick * .5; put(blocks, Math.cos(a) * R0 + (rnd() - .5) * j, y + Math.sin(a) * R0, -w.r, 0, 0, a, 5, 1.5, 3.4, HOT, bossIn() ? 1.7 : .8); if (i % 2) put(blocks, Math.cos(-a * .7) * 5, y + Math.sin(-a * .7) * 5, -w.r - 1.5, 0, 0, -a * .7 + 1.57, .5, 3.4, .5, HOT, .7); }
-    const p = 2.5 + kick * .8; put(spikes, 0, y, -w.r, t, t * 1.3, 0, p, p, p, w.hurt > 0 ? [4, 3.4, 2.6] : [3.4, .7, .25]); }
+    const n = 5 * w.hp + 1, y = w.y || 14, j = (w.hurt || 0) * .7; for (let i = 0; i < n; i++) { const a = w.a + i / n * 6.283, R0 = 8.2 + kick * .5; put(blocks, Math.cos(a) * R0 + (rnd() - .5) * j, y + Math.sin(a) * R0, -w.r, 0, 0, a, 5, 1.5, 3.4, w.open || g.menu || w.stun ? HOT : ICE, w.open ? 1.9 : .8); if (i % 2) put(blocks, Math.cos(-a * .7) * 5, y + Math.sin(-a * .7) * 5, -w.r - 1.5, 0, 0, -a * .7 + 1.57, .5, 3.4, .5, HOT, .7); }
+    const p = 2.5 + kick * .8; put(spikes, 0, y, -w.r, t, t * 1.3, 0, p, p, p, w.hurt > 0 || w.open ? [4, 3.4, 2.6] : [3.4, .7, .25]); }
   [blocks, spikes, coins, chips, flow, slabs].forEach(done);
   // riders
   const alive = !g.dead, blink = g.inv > 0 && !g.dead && !g.auto && (t * 14 | 0) % 2 === 0; craft.visible = craftR.visible = alive && !blink; mine.uniforms.uHit.value = g.hit;
   const roll = clamp(-g.vx * .032, -.75, .75); craft.scale.setScalar(.8 * (sz += (g.size - sz) * sm(.12))); craft.position.set(g.x, .42 + g.y + Math.sin(t * 5) * .04 + kick * .05, 0); craft.rotation.set(-g.kickCam * .1, clamp(-g.vx * .012, -.3, .3), roll); craft.update(); craftR.world.set(craft.world); for (let i = 1; i < 16; i += 4) craftR.world[i] *= -1; carry(g, craft.visible); jets.forEach(j => j.mat.uniforms.uL.value = 1.5 + kick * .9 + g.kickCam * 3.5);
-  ghosts.forEach((o, i) => { const e = g.ech[i], ok = e && !e.dead && g.b > e.born; o.m.visible = o.t.visible = !!ok; if (!ok) return; const L = lead(e), x = ex(e), x2 = ex(e, .12); o.m.position.set(x, .5, -L); o.m.rotation.z = clamp((x2 - x) * .5, -.7, .7); o.m.scale.setScalar(1.05); const a = o.t.geo.a.position; for (let k = 0; k < TN; k++) { const off = k * .055, z = -(L - 2.2 - off * U), q = ex(e, off); a.setXYZ(k * 2, q, .05, z); a.setXYZ(k * 2 + 1, q, 1.2, z); } a.dirty = true; o.t.mat.uniforms.uF.value = clamp((g.b - e.born) / 3, 0, 1); });
+  ghosts.forEach((o, i) => { const e = g.ech[i], ok = e && !e.dead && g.b > e.born; o.m.visible = !!ok; o.t.visible = !!ok && !g.still; if (!ok) return; const L = lead(e), x = ex(e), x2 = ex(e, .12); o.m.position.set(x, .5, -L); o.m.rotation.z = clamp((x2 - x) * .5, -.7, .7); o.m.scale.setScalar(1.05); const a = o.t.geo.a.position; for (let k = 0; k < TN; k++) { const off = k * .055, z = -(L - 2.2 - off * U), q = ex(e, off); a.setXYZ(k * 2, q, .05, z); a.setXYZ(k * 2 + 1, q, 1.2, z); } a.dirty = true; o.t.mat.uniforms.uF.value = clamp((g.b - e.born) / 3, 0, 1); });
   seam.visible = !!cc && cc.p < 2 && g.wave > 0; if (cc) { seam.position.z = -(cc.a - g.D); seam.mat.uniforms.uA.value = g.wave; }
   // camera
   const tall = clamp(1.2 - cam.aspect, 0, .8), sh = g.shake * .28 * CALM, n = k => Math.sin(t * 47 * k) * sh, dq = Math.min(1, g.dead * .7);
@@ -381,17 +419,17 @@ function flashMsg(s, d) { if (film) return; $('msg').textContent = s; $('msg').c
 let shown = -1, hudK = ''; function hud(dt) {
   if (msgT > 0 && (msgT -= dt) <= 0) $('msg').className = ''; if (toastT > 0 && (toastT -= dt) <= 0) $('toast').className = '';
   const want = mode !== 'play' ? '' : G.slow && !G.tut ? (pc ? 'Click to cut' : 'Flick up') : ''; if (want !== held) { held = want; if (want) flashMsg(want, 99); else if (msgT > 50) msgT = .01; }
-  M.sfx.hush(G.hush); if (mode !== 'play') return; if (bossIn() && G.boss.hp === G.boss.full && !G.boss.told) { G.boss.told = 1; flashMsg('Cut it', 1.2); }
-  { const n = Math.floor(G.score); if (n !== shown) $('score').textContent = nf(shown = n); if (G.foe && !G.foeOut && n > G.foe) { G.foeOut = 1; $('foe').textContent = 'You’re ahead'; flashMsg('Score beaten', 1.6); M.sfx.full(); buzz([30, 40, 30, 40, 120]); } } const w = G.war ? G.war.hull() + .001 : G.boss && !G.boss.dead ? G.boss.hp : 0, k = [G.war && G.war.label(), G.hull, G.cuts, G.orbs, mul(), w].join(); if (k === hudK) return; hudK = k;
+  M.sfx.hush(G.hush); if (mode !== 'play') return; if (bossIn() && !G.tut && G.boss.hp === G.boss.full && !G.boss.told) { G.boss.told = 1; flashMsg('Cut now', 1.2); }
+  { const n = Math.floor(G.score); if (n !== shown) $('score').textContent = nf(shown = n); if (G.foe && !G.foeOut && n > G.foe) { G.foeOut = 1; $('foe').textContent = 'You’re ahead'; flashMsg('Score beaten', 1.6); M.sfx.full(); buzz([30, 40, 30, 40, 120]); } } const w = G.war ? G.war.hull() + .001 : G.boss && !G.boss.dead ? G.boss.hp : 0, cold = Math.ceil(G.cold), wo = bossIn(), k = [G.war && G.war.label(), G.hull, G.cuts, G.orbs, mul(), w, cold, G.lock > 0, wo, hot()].join(); if (k === hudK) return; hudK = k;
   $('hull').innerHTML = Array.from({ length: G.max }, (_, i) => `<i class="${i < G.hull ? '' : 'x'}"></i>`).join(''); $('mul').textContent = mul() > 1 ? 'x' + mul() : '';
-  $('boss').hidden = !w; if (w) $('boss').lastElementChild.style.setProperty('--f', w / (G.war ? 3 : G.boss.full) * 100 + '%'); $('boss').firstElementChild.textContent = G.war ? G.war.label() : 'Warden';
-  $('cuts').querySelectorAll('i').forEach((e, i) => e.style.setProperty('--f', clamp(G.cuts - i, 0, 1) * 100 + '%')); const full = G.orbs >= G.ship.hole; $('hole').className = full ? 'on' : ''; $('hole').firstElementChild.style.setProperty('--f', G.orbs / G.ship.hole * 100 + '%');
+  $('boss').hidden = !w; if (w) $('boss').lastElementChild.style.setProperty('--f', w / (G.war ? 3 : G.boss.full) * 100 + '%'); $('boss').firstElementChild.textContent = G.war ? G.war.label() : wo ? 'Cut now' : w && G.boss.stun ? 'Warden' : 'Dodge'; $('boss').className = wo ? 'on' : '';
+  $('cuts').querySelectorAll('i').forEach((e, i) => e.style.setProperty('--f', clamp(G.cuts - i, 0, 1) * 100 + '%')); const nd = need(), full = G.orbs >= nd; $('hole').className = full ? 'on' : cold ? 'cold' : ''; const hs = $('hole').lastElementChild, cs = $('cuts').lastElementChild, ht = cold ? 'Cooling ' + cold : pc ? 'Black hole (S)' : 'Black hole', ct = hot() ? 'Overheated' : pc ? 'Cut (W)' : 'Cut'; if (hs.textContent !== ht) hs.textContent = ht; if (cs.textContent !== ct) cs.textContent = ct; $('cuts').className = (hot() ? 'hot ' : '') + (G.lock > 0 ? 'lock' : ''); $('hole').firstElementChild.style.setProperty('--f', Math.min(1, G.orbs / nd) * 100 + '%');
   if (!G.war && !G.tut) day().jobs.forEach((m, i) => { if (!save.dm.done.includes(i) && !G.said.has(m.t) && jobN(m, true) >= m.n) { G.said.add(m.t); toast('Daily job done: ' + m.t); M.sfx.full(); } });
   if (!G.war) for (const m of active()) if (!G.said.has(m) && prog(m, true) >= m.n) { G.said.add(m); toast('Mission done: ' + m.t); M.sfx.full(); } }
 
 // missions: three at a time; progress is saved totals plus the current run
 const active = () => MISSIONS.filter((_, i) => !save.done.includes(i)).slice(0, 3);
-const tally = () => ({ cuts: G.ncut, lights: G.lights, holes: G.holes, laps: G.loop, crushed: G.crushed, near: G.near, wardens: G.wardens, score: Math.floor(G.score), killed: G.killed, chain: G.chainBest, fed: G.fed, clean: G.cleanBest, daily: G.daily ? 1 : 0, zone: G.zone + 1, hard: G.hardW, holo: G.holo });
+const tally = () => ({ cuts: G.ncut, lights: G.lights, holes: G.holes, laps: G.loop, crushed: G.crushed, near: G.near, wardens: G.wardens, score: Math.floor(G.score), killed: G.killed, chain: G.chainBest, fed: G.fed, clean: G.cleanBest, daily: G.daily ? 1 : 0, home: G.home, zone: G.zone + 1, hard: G.hardW, holo: G.holo });
 const prog = (m, live) => { const now = live ? tally()[m.k] : 0; return m.one ? Math.max(live ? now : save.count['1' + m.k] || 0) : (save.count[m.k] || 0) + now; };
 
 const today = () => mode === 'play' && G.dl ? G.dl.day : dayName(); // a daily in progress stays on the day it started, even past midnight
@@ -419,16 +457,16 @@ function end() { const D = day(); mode = 'over'; M.sfx.reset(); const s = Math.f
   for (const m of active()) if (prog(m) >= m.n) { save.done.push(MISSIONS.indexOf(m)); got += m.r; lines.push(m.t + ' +' + m.r); }
   const jc = save.dm.c; for (const k in t) { jc[k] = (jc[k] || 0) + t[k]; jc['1' + k] = Math.max(jc['1' + k] || 0, t[k]); }
   D.jobs.forEach((m, i) => { if (!save.dm.done.includes(i) && jobN(m) >= m.n) { save.dm.done.push(i); got += m.r; lines.push(m.t + ' +' + m.r); } });
-  if (G.won && save.won !== D.day) { save.streak = save.won === before(D.day) ? save.streak + 1 : 1; save.won = D.day; got += 100 + 20 * Math.min(10, save.streak); }
+  if (G.home && G.first) got += [300, 600, 1000][G.md]; if (G.won && G.daily && save.won !== D.day) { save.streak = save.won === before(D.day) ? save.streak + 1 : 1; save.won = D.day; got += 100 + 20 * Math.min(10, save.streak); }
   // single-run missions still to come must be earned from here on
   for (const k in t) delete c['1' + k]; save.light += got; save.echo = Array.from(G.rec);
   let rec; if (G.daily) { if (save.day !== D.day) { save.day = D.day; save.dayBest = 0; } rec = s > save.dayBest; if (rec) save.dayBest = s; } else { rec = s > save.best; if (rec) save.best = s; } store();
-  const w = G.won ? ['Pizza delivered', G.dl.name + ' is done.' + (save.streak > 1 ? ' That’s ' + save.streak + ' days in a row.' : ' A new address opens at midnight.')] : WHY[G.why], z = ZONES[G.zone], sec = Math.round(G.t), nx = active()[0]; if (!G.daily) { const k = key(G.zone, G.md); save.fails[k] = (save.fails[k] || 0) + 1; } store();
+  const w = G.home ? ['Pizza delivered', ['He said it was cold. Medium pays a bigger tip.', 'He said it was lukewarm. Hard pays a bigger tip.', 'It was still hot. Nobody has ever done that.'][G.md] + ' Anything is open: it’s where the black hole put every rule it ate.'] : G.won ? ['Pizza delivered', G.dl.name + ' is done.' + (save.streak > 1 ? ' That’s ' + save.streak + ' days in a row.' : ' A new address opens at midnight.')] : WHY[G.why], z = ZONES[G.zone], sec = Math.round(G.t), nx = active()[0]; if (!G.daily && !G.home) { const k = key(G.zone, G.md); save.fails[k] = (save.fails[k] || 0) + 1; } store();
   panel(w[0], nf(s), (G.foe ? s > G.foe ? 'Dare won by ' + nf(s - G.foe) + '. Send it back!\n' : nf(G.foe - s + 1) + ' short of winning the dare.\n' : '') + (rec ? 'New best! ' : 'Best ' + nf(G.daily ? save.dayBest : save.best) + '. ') + '+' + nf(got) + ' light.\nYou reached ' + (G.pre ? 'the 5% stage' : z.n + (G.zone < ANY && !G.daily ? ' on ' + G.mo.n : '')) + ' and lasted ' + (sec > 59 ? (sec / 60 | 0) + '\u00a0min\u00a0' : '') + sec % 60 + '\u00a0s.\n' + (G.hits.length ? 'Lives lost to: ' : 'No lives lost') + G.hits.map(k => WHY[k][2]).join(', ') + '.' + (lines.length ? '\nMission done: ' + lines.join(', ') : nx ? '\nMission not done yet: ' + nx.t + ' (' + nf(Math.min(nx.n, prog(nx))) + '/' + nf(nx.n) + ')' : ''), 'Ride again', w[1]); }
 const key = (z, m) => z === ANY ? 30 : z + [10, 0, 20][m];
 const riddle = (z, m) => { const o = ZONES[z], k = key(z, m), h = o.h.replace('{n}', o.q[m]); if (save.found.includes(k)) return 'Shortcut: ' + h; // Easy tells you, Medium makes you earn the hint, Hard never gives one
   return z < ANY && m === 2 ? 'Riddle: ' + o.x : z < ANY && m === 0 ? 'Riddle: ' + o.r + ' Hint: ' + h : 'Riddle: ' + o.r + ((save.fails[k] || 0) >= 3 ? ' Hint: ' + h : ''); };
-function panel(h, s, b, a, why = '') { $('toast').className = ''; toastT = 0; $('ow').textContent = why; $('ow').hidden = !why; $('or').textContent = G.tut || G.daily || G.pre ? '' : riddle(G.zone, G.md); $('oh').textContent = h; $('os').textContent = s; $('ob').textContent = b; $('again').textContent = a; $('share').hidden = a !== 'Ride again'; $('hud').hidden = true; show('over'); $('msg').className = ''; }
+function panel(h, s, b, a, why = '') { $('toast').className = ''; toastT = 0; $('ow').textContent = why; $('ow').hidden = !why; $('or').textContent = G.tut || G.daily || G.pre || G.home ? '' : riddle(G.zone, G.md); $('oh').textContent = h; $('os').textContent = s; $('ob').textContent = b; $('again').textContent = a; $('share').hidden = a !== 'Ride again'; $('hud').hidden = true; show('over'); $('msg').className = ''; }
 // the last stage
 function chaos() { const g = G; return director({ G: g, save, fx: g.auto ? new T.Vector4() : FX, fy: g.auto ? new T.Vector4() : FY, wear: g.auto ? () => {} : wear, begin: () => { g.zb = Math.ceil(g.b / 4) * 4; }, boss: () => { if (!g.boss) g.boss = { hp: 1, full: 1, r: 330, t: 0, shot: 0, a: 0 }; }, toast: g.auto ? () => {} : toast, flash: g.auto ? () => {} : flashMsg, buzz, pause, sfx: (n, v) => { if (!g.auto) { M.sfx.any(n, v); if (HAP[n]) buzz(HAP[n], n === 'ding' || n === 'full'); } },
   mine: o => g.haz.push({ k: o.ball ? 'b' : 'm', w: 1.5, h: 1.6, z: .8, s: rnd(), hot: 1, rnd: 1, ...o, d: g.D + o.r, r: undefined }),
@@ -501,7 +539,7 @@ let shot = null;
 const HOME = /^(localhost|127\.0\.0\.1|rohith-sp\.github\.io)$/.test(location.hostname) ? location.href.split(/[#?]/)[0].replace(/index\.html$/, '') : document.querySelector('link[rel=canonical]').href;
 async function copy(text) { try { await navigator.clipboard.writeText(text); return true; } catch (e) { const a = document.createElement('textarea'); a.value = text; a.readOnly = true; document.body.append(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} a.remove(); return ok; } } // the second way works where a frame may not use the first
 const result = () => { const sec = Math.round(G.t), time = (sec > 59 ? (sec / 60 | 0) + ' min ' : '') + sec % 60 + ' s', base = HOME, url = base + dareLink(); return { url,
-  text: (G.won ? `I delivered today’s pizza (${G.dl.name}) with ${nf(G.score)} in Sever. Same road, your turn:` : `I scored ${nf(G.score)} in Sever${G.daily ? '’s daily, ' + G.dl.name : ''}. Same road, your turn:`) + ' ' + url,
+  text: (G.home ? `I delivered the pizza on ${G.mo.n} with ${nf(G.score)} in Sever. Same road, your turn:` : G.won ? `I delivered today’s pizza (${G.dl.name}) with ${nf(G.score)} in Sever. Same road, your turn:` : `I scored ${nf(G.score)} in Sever${G.daily ? '’s daily, ' + G.dl.name : ''}. Same road, your turn:`) + ' ' + url,
   o: { score: nf(G.score), rank: rank(G.score), stamp: G.won ? 'Pizza delivered' : '', line: (G.daily ? 'Daily: ' + G.dl.name : G.pre ? '5% stage' : ZONES[G.zone].n + (G.zone < ANY ? ' on ' + G.mo.n : '')), stats: [[time, 'survived'], [String(G.wardens), G.wardens === 1 ? 'Warden beaten' : 'Wardens beaten'], ['x' + G.chainBest, 'best chain'], G.won && save.streak > 1 ? [String(save.streak), 'day streak'] : [String(G.ncut), 'cuts']], foot: 'Beat it: ' + base.replace(/^https?:\/\/|\/$/g, '') } }; };
 function picture() { // one frame from a flattering angle, at card size, copied before the browser clears it
   const g = G, keep = {}; for (const [k, v] of Object.entries({ dead: 0, inv: 0, hit: 0, flash: 0, shake: 0, kickCam: 0, wave: 0, slow: false, haz: [], gaps: [], cityCut: null, hole: null })) { keep[k] = g[k]; g[k] = v; }
@@ -518,8 +556,8 @@ $('pause').onclick = () => pause();
 // ---- riddles: each zone hides a way straight to the next ----
 function solved() {
   const z = G.zone, k0 = key(z, G.md); if (!save.found.includes(k0)) { save.found.push(k0); G.lights += 100; } store(); G.flash = 1; G.wave = 1; G.shake = 1.6; M.sfx.nova(); M.sfx.full(); buzz([40, 40, 40, 40, 200]);
-  if (z === ANY) { G.q = {}; G.lights += 100; G.orbs = G.ship.hole; G.cuts = 3; G.hull = G.max; for (let i = 0; i < 12; i++) G.c?.start(i % 2 ? G.c.law() : G.c.EV.find(e => e.n === 'Emoji weather'), true); flashMsg('You poked it', 2); return; }
-  G.boss = null; G.gaps = []; for (const o of G.haz) o.leave = 1; G.inv = 2.5; advance('Riddle solved');
+  if (z === ANY) { G.q = {}; G.lights += 100; G.orbs = 999; G.cold = 0; G.cuts = 3; G.hull = G.max; for (let i = 0; i < 12; i++) G.c?.start(i % 2 ? G.c.law() : G.c.EV.find(e => e.n === 'Emoji weather'), true); flashMsg('You poked it', 2); return; }
+  G.boss = null; G.gaps = []; for (const o of G.haz) o.leave = 1; G.inv = 2.5; if (z === ANY - 1) return goal(); advance('Riddle solved');
 }
 function secrets() {
   const g = G, k = g.q, db = g.b - (k.b ?? g.b); k.b = g.b; if (g.pre || g.b - g.zb < 2) { g.idle = 0; return; } let p = 0; const need = ZONES[g.zone].q[g.md];
@@ -536,17 +574,29 @@ function pull() { mark('d'); if (hole() || G.hole) return; G.q.knock = (G.q.knoc
 $('score').addEventListener('pointerdown', e => { e.stopPropagation(); if (mode === 'play' && !paused) { G.q.poke = (G.q.poke || 0) + 1; M.sfx.tap(); } });
 
 // ---- the story: played by the game's own engine, so it costs no download ----
-function story(then) {
-  reset(false); G.menu = 1; G.cuts = 3; wear(0); pzOn = false; mode = 'story'; paused = false; bits.length = 0; stepI = 0; M.sfx.reset(); show(''); $('hud').hidden = true; $('msg').className = ''; msgT = 0; document.activeElement?.blur(); save.story = 1; store();
-  const el = $('film'), cap = $('fc'), logo = el.querySelector('h1'), set = (p, l, fov = 62, roll = 0) => { cam.fov = fov + (cam.aspect < .8 ? 10 : 0); cam.position.set(...p); cam.up.set(Math.sin(roll * CALM), Math.cos(roll * CALM), 0); cam.look(...l); };
+function story(then, ending) { const LINES = ending ? ENDING : STORY;
+  reset(false); G.menu = 1; G.cuts = 3; wear(0); pzOn = false; mode = 'story'; paused = false; bits.length = 0; stepI = 0; M.sfx.reset(); show(''); $('hud').hidden = true; $('msg').className = ''; msgT = 0; document.activeElement?.blur(); if (!ending) save.story = 1; store();
+  $('toast').className = ''; toastT = 0; const el = $('film'), cap = $('fc'), logo = el.querySelector('h1'), set = (p, l, fov = 62, roll = 0) => { cam.fov = fov + (cam.aspect < .8 ? 10 : 0); cam.position.set(...p); cam.up.set(Math.sin(roll * CALM), Math.cos(roll * CALM), 0); cam.look(...l); };
   const every = (f, n) => { const k = Math.floor(f.s / n); if (k !== f.k) { f.k = k; return true; } };
-  const box = () => { pzOn = true; const e = $('fp'), [a, b] = cam.project(G.x, 1.5, .55); e.style.visibility = i === 8 || i === 9 ? 'visible' : 'hidden'; e.style.translate = `calc(${(a * .5 + .5) * W}px - 50%) calc(${(.5 - b * .5) * H}px - 100%)`; };   // the pizza
+  const box = () => { pzOn = true; const e = $('fp'), [a, b] = cam.project(G.x, 1.5, .55); e.style.visibility = !ending && (i === 8 || i === 9) ? 'visible' : 'hidden'; e.style.translate = `calc(${(a * .5 + .5) * W}px - 50%) calc(${(.5 - b * .5) * H}px - 100%)`; };   // the pizza
   const slab = () => { G.cityCut = { a: G.D + U * (1.5 + rnd() * 2), p: 0 }; G.wave = 1; G.shake = 1; M.sfx.cut(); buzz(60); };
   // one entry per line of STORY: on = once, go = every frame, cam = where to look from (k runs 0 to 1, s in seconds)
   const T1 = (k, a, b) => ease(clamp((k - a) / (b - a), 0, 1)), jolt = (v = 1.4) => { G.shake = v; G.kickCam = .8; G.wave = 1; }, shakeAt = (f, n, v) => { if (every(f, n)) jolt(v); };
   const DIST = [[0, { x: 0 }], [1, { shake: 1 }], [2, { warp: 1 }], [3, { fish: .8 }], [4, { roll: Math.PI }], [5, { neg: 1 }], [7, { disco: 1 }], [8, { dark: .6 }]];  // the montage: district, what broke there
   const clean = () => { FX.set(0, 0, 0, 0); FY.set(0, 0, 0, 0); film && (film.look = undefined); };
-  const SHOTS = [
+  // the door at the end of the road. o runs from 0, shut, to 1, open
+  const wood = [.5, .33, .16], door = (z, o, deep = 1.4) => { for (const s of [-1, 1]) { put(blocks, s * 5.1, 5.5, z, 0, 0, 0, 5.6, 11, 1, DARK, .5); put(blocks, s * 2.35, 3.6, z + .3, 0, 0, 0, .5, 7.2, .8, HOT, 1.3); } put(blocks, 0, 9.3, z, 0, 0, 0, 4.7, 3.6, 1, DARK, .5); put(blocks, 0, 7.3, z + .3, 0, 0, 0, 5.2, .5, .8, HOT, 1.3); const a = o * 1.9; put(blocks, -2.1 + Math.cos(a) * 2.1, 3.6, z + Math.sin(a) * 2.1, 0, -a, 0, 4.2, 7, .25, wood, .7); if (o > .02) put(chips, 0, 3.6 + deep * .1, z - deep, 0, 0, 0, 4.1 + deep * .5, 13.6 + deep, .1, [3, 2.1, 1.1], o * (deep > 2 ? .5 : 1)); }, me = () => { G.ech = [{ rec: new Float32Array(LOOP * REC), i: 0, born: G.b - 9, soft: 1 }]; G.still = 1; }, park = () => { G.tx = G.x = 0; G.surge = -110; G.haz = []; G.gaps = []; };
+  const rain2 = n => { for (let q = 0; q < n; q++) { const y = ((q * 7.3 - G.t * (6 + q % 4)) % 30 + 30) % 30; put(blocks, Math.sin(q * 7.1) * 10, y, -(3 + q * 3.7 % 46), G.t * 2 + q, G.t + q, q, 1.7, .28, 1.7, wood, .5); } };
+  const SHOTS = ending ? [
+    { on: () => { G.flash = 1; jolt(3); M.sfx.nova(); buzz([60, 40, 60, 40, 300]); burst(0, 9, 46, 190, 90, HOT, 1, 1.4); film.look = 9; }, go: f => { film.look = 9; box(); if (every(f, .4)) burst((rnd() - .5) * 16, 4 + rnd() * 9, 30 + rnd() * 20, 26, 40, HOT, 1, .9); G.surge = 40; }, cam: k => set([Math.sin(k * 3) * 7, 3 + k * 6, 9 - k * 2], [0, 7, -46], 72 - k * 12, .25 - k * .4) },
+    { on: () => { film.look = 9; }, go: () => { film.look = 9; park(); box(); door(-46, 0); }, cam: k => set([0, 13 - ease(k) * 9, 15 - ease(k) * 13], [0, 5, -46], 64 - k * 22, .1 - k * .1) },        // it was here the whole time
+    { go: f => { film.look = 9; park(); box(); door(-9, 0); if (!f.a) { f.a = 1; buzz([90, 260, 140]); } if (f.s > 1.55 && !f.done) { f.done = 1; jolt(.5); } }, cam: k => set([2.6 - k * .8, 2.6, 6.4 - k * 1.4], [0, 3.4, -9], 58, .04) },
+    { go: f => { film.look = 9; park(); box(); door(-9, T1(f.s, .6, 2.9)); if (f.s > .6 && !f.done) { f.done = 1; M.sfx.any('whisper', .7); } }, cam: k => set([-.9, 2.2, 6 - k * 1.6], [.2, 3.6, -9], 60 - k * 10) },
+    { on: () => { me(); jolt(2); G.flash = .5; M.sfx.any('horn', .5); buzz([80, 40, 200]); }, go: () => { film.look = 9; park(); door(-44, 1, 13); }, cam: k => set([2.6 - k * 4.4, 2.3 - k * .5, -36 - k * 3.4], [0, 1.1, -50.6], 50 - k * 14, .2 - k * .3) },      // the customer
+    { on: me, go: f => { film.look = 9; park(); box(); door(-44, 1, 13); shakeAt(f, .8, .5); }, cam: k => { const a = ease(k) * 3.1; set([Math.sin(a) * 15, 3 + k * 3, -25 + Math.cos(a) * 19], [0, 1.6, -25], 56); } },
+    { on: () => { G.ech = []; G.flash = 1; jolt(3); M.sfx.nova(); buzz([60, 40, 60, 40, 60, 40, 400]); burst(0, 6, 20, 200, 60, HOT, 1, 1.2); }, go: f => { film.look = 0; G.surge = 40; G.tx = 0; rain2(60); if (every(f, .4)) burst((rnd() - .5) * 18, 5 + rnd() * 9, 16 + rnd() * 30, 30, 34, rnd() < .5 ? HOT : ICE, 1, .8); }, cam: k => set([Math.sin(k * 6.28) * 9, 4 + Math.sin(k * 3.14) * 12, 11], [0, 5, -34], 72) },
+    { go: f => { film.look = 0; park(); door(-9, 1 - T1(f.s, .5, 1.1)); if (f.s > 1.05 && !f.done) { f.done = 1; jolt(1.6); M.sfx.slam(0); buzz(120); } f.fade = T1(f.s, 2.2, 3.1); }, cam: () => set([0, 2.6, 7.5], [0, 3.6, -9], 58) },
+  ] : [
     { on: () => { film.look = 8; }, go: f => { f.fade = 1 - T1(f.s, 1.5, 3); }, cam: k => set([0, 40, 60 - k * 24], [0, 34, -160], 38) },                                           // cold open, out of the black
     { cam: k => set([Math.sin(k * 1.4) * 14, 46 - ease(k) * 40, 34 - ease(k) * 26], [0, 18 - k * 10, -120], 74, .5 - ease(k) * .5) },                                              // a dive from the roof of the tube to the street
     { on: () => M.sfx.any('whisper', .6), cam: k => set([Math.sin(ease(k) * Math.PI * 2) * 24, 30 - Math.cos(ease(k) * Math.PI * 2) * 22, 14], [0, 24, -150], 72, -ease(k) * Math.PI * 2) },  // round the inside of the burrito
@@ -566,9 +616,9 @@ function story(then) {
   // starred words land big
   const words = t => { cap.textContent = ''; t.split('*').forEach((p, i) => { if (!p) return; const e = document.createElement(i % 2 ? 'strong' : 'span'); e.textContent = i % 2 ? p : p.trim(); cap.append(e, ' '); }); };
   let i = -1, f = null, t0 = 0;
-  const next = auto => { clean(); if (++i >= STORY.length) return stop(); const m = auto ? f.m - 48 : 0; if (!auto) M.endScene(); t0 = auto ? t0 + STORY[i - 1][1] : G.t; f = { s: 0, k: -1, m }; logo.hidden = true; $('fp').style.visibility = 'hidden'; words(STORY[i][0]); cap.classList.remove('in'); void cap.offsetWidth; cap.classList.add('in'); SHOTS[i].on?.(); };
+  const next = auto => { clean(); if (++i >= LINES.length) return stop(); const m = auto ? f.m - 48 : 0; if (!auto) M.endScene(); t0 = auto ? t0 + LINES[i - 1][1] : G.t; f = { s: 0, k: -1, m }; logo.hidden = true; $('fp').style.visibility = 'hidden'; words(LINES[i][0]); cap.classList.remove('in'); void cap.offsetWidth; cap.classList.add('in'); SHOTS[i].on?.(); };
   const stop = () => { clean(); film = null; M.endScene(); G.boss = null; G.haz = []; G.flash = 0; G.shake = 0; el.hidden = true; G.surge = 0; M.sfx.reset(); then(); };
-  film = { next, stop, get i() { return i; }, shoot() { f.s = G.t - t0; const k = clamp(f.s / STORY[i][1], 0, 1); SHOTS[i].cam?.(k, f.s, f); if (G.shake > .05) { const q = G.shake * .3 * CALM; cam.position.x += Math.sin(G.t * 47) * q; cam.position.y += Math.sin(G.t * 61) * q; } el.style.setProperty('--fade', f.fade || 0); }, tick() { f.s = G.t - t0; G.tx = Math.sin(G.t * 1.1) * 3; SHOTS[i].go?.(f); if (film && f.s > STORY[i][1]) next(true); }, score(now) { f.s = G.t - t0; for (; f.m * M.UNIT < f.s + .14; f.m++) if (f.m >= f.s / M.UNIT - 1) { const b = i + (f.m > 47 ? 1 : 0); if (b < STORY.length) M.scene(STORY[b][2], f.m % 48, Math.max(now, now + f.m * M.UNIT - f.s)); } } };
+  film = { next, stop, get i() { return i; }, shoot() { f.s = G.t - t0; const k = clamp(f.s / LINES[i][1], 0, 1); SHOTS[i].cam?.(k, f.s, f); if (G.shake > .05) { const q = G.shake * .3 * CALM; cam.position.x += Math.sin(G.t * 47) * q; cam.position.y += Math.sin(G.t * 61) * q; } el.style.setProperty('--fade', f.fade || 0); }, tick() { f.s = G.t - t0; G.tx = Math.sin(G.t * 1.1) * 3; SHOTS[i].go?.(f); if (film && f.s > LINES[i][1]) next(true); }, score(now) { f.s = G.t - t0; for (; f.m * M.UNIT < f.s + .14; f.m++) if (f.m >= f.s / M.UNIT - 1) { const b = i + (f.m > 47 ? 1 : 0); if (b < LINES.length) M.scene(LINES[b][2], f.m % 48, Math.max(now, now + f.m * M.UNIT - f.s)); } } };
   el.hidden = false; next();
 }
 $('film').onclick = e => { if (!film) return; M.wake(); e.target.id === 'fs' ? film.stop() : film.next(); };
@@ -595,9 +645,9 @@ const STEPS = [
     guide: s => { const h = near1(G.haz, o => o.row)[0]; if (!h) return {}; if (s.h !== h) { s.h = h; s.x = beside(h); } return { go: s.x, marks: [[s.x, .4, h.d - G.D, 'Squeeze here']] }; } },
   { t: 'Your last lap', m: 'After each lap, your old run rides ahead in blue and drops mines. Dodge them.', on: s => { s.b0 = G.b; G.ech = [{ rec: G.rec.map((x, i) => Math.sin(i * .06) * 5), i: 0, born: G.b - 3, soft: 0 }]; }, run: s => (G.b - s.b0) / 15, off: () => { G.ech = []; for (const o of G.haz) o.leave = 1; },
     guide: () => { const e = G.ech[0]; return { marks: [...near1(G.haz, o => o.k === 'm').slice(0, 1).map(o => [o.x, 2.1, o.d - G.D, 'Dodge']), ...(e && !e.dead ? [[ex(e), 1.8, lead(e), 'Your last lap']] : [])] }; } },
-  { t: 'Beat the Warden', m: ['The boss of every zone. Dodge its shots. When it comes close, flick up.', 'The boss of every zone. Dodge its shots. When it comes close, click or press W.'], on: s => { s.n = G.wardens; G.cuts = 3; G.boss = { hp: 1, full: 1, r: 200, t: 1, shot: 0, a: 0 }; }, slow: () => bossIn() && !G.cityCut, run: s => { G.cuts = Math.max(G.cuts, 1); return G.wardens > s.n ? 1 : 0; },
+  { t: 'Beat the Warden', m: ['The boss of every stage. Dodge his shots. When he glows, flick up.', 'The boss of every stage. Dodge his shots. When he glows, click or press W.'], on: s => { s.n = G.wardens; G.cuts = 3; G.boss = { hp: 1, full: 1, r: 200, t: 1, shot: 0, a: 0 }; }, slow: () => bossIn() && !G.cityCut, run: s => { G.cuts = Math.max(G.cuts, 1); return G.wardens > s.n ? 1 : 0; },
     guide: () => { const w = G.boss; return !w || w.dead ? {} : { up: G.slow, marks: [...near1(G.haz, o => o.hot).slice(0, G.slow ? 0 : 1).map(o => [o.x, 2.1, o.d - G.D, 'Dodge']), [0, (w.y || 14) + 3, w.r, G.slow ? 'Cut it now' : 'Warden']] }; } },
-  { t: 'You’re ready', m: ['Drag: steer\nFlick up: cut the road or a Warden\nFlick down: black hole, when the bar is full\nStuck? The menu riddle opens a shortcut.', 'Mouse, or A and D: steer\nClick or W: cut the road or a Warden\nRight-click or S: black hole, when the bar is full\nStuck? The menu riddle opens a shortcut.'], end: 1, run: () => 0 },
+  { t: 'You’re ready', m: ['Drag: steer\nFlick up: cut the road, or a glowing Warden\nFlick down: black hole, when the bar is full\nBoth run out, so save them. Stuck? The menu riddle opens a shortcut.', 'Mouse, or A and D: steer\nClick or W: cut the road, or a glowing Warden\nRight-click or S: black hole, when the bar is full\nBoth run out, so save them. Stuck? The menu riddle opens a shortcut.'], end: 1, run: () => 0 },
 ];
 // ---- arrows and labels drawn over the road, in the tutorial and in a new player's first runs ----
 const marks = Array.from({ length: 4 }, () => { const e = document.createElement('div'); e.className = 'mk'; e.append(document.createElement('b'), document.createElement('i')); $('aid').append(e); return e; });
@@ -605,7 +655,7 @@ const say = (e, t) => { if (e.textContent !== t) e.textContent = t; };
 function aid() {
   const off = mode !== 'play' || paused || G.dead || G.auto || G.war, u = G.tut; let q = null;
   if (!off && u) { const o = STEPS[u.i]; if (o?.guide && !u.done) q = o.guide(u.s); }
-  else if (!off && G.zone < ANY) { const r = ready(), n = save.aid, can = G.cuts >= 1 && !G.cityCut; if (n[0] < 5 && can && (r || bossIn())) q = { up: 1 }; else if (n[1] < 3 && !G.hole && G.orbs >= G.ship.hole) q = { down: 1, hud: ['hole', 'Bar is full'] }; }
+  else if (!off && G.zone < ANY) { const r = ready(), n = save.aid, can = G.cuts >= 1 && !G.cityCut && !G.lock; if (n[0] < 5 && can && (r || bossIn())) q = { up: 1 }; else if (n[1] < 3 && !G.hole && G.orbs >= need()) q = { down: 1, hud: ['hole', 'Bar is full'] }; }
   G.hint = q ? q.up ? 1 : q.down ? 2 : 0 : 0; if ($('aid').hidden === !!q) $('aid').hidden = !q; if (!q) return;
   const at = (x, y, d) => { const [a, b] = cam.project(x, y, -d); return [(a * .5 + .5) * W, (.5 - b * .5) * H]; }, g = q.up ? 'up' : q.down ? 'down' : '', dx = q.go === undefined ? 0 : (q.go - G.x) * flip(), side = Math.abs(dx) < .7 ? 0 : Math.sign(dx);
   if ($('gest').className !== g) $('gest').className = g; say($('gl'), q.up ? pc ? 'Click or W' : 'Flick up' : q.down ? pc ? 'Right-click or S' : 'Flick down' : q.word && side ? q.word[pc ? 1 : 0] : '');
@@ -655,7 +705,7 @@ const boss0 = () => G.boss.b0 ||= Math.ceil(G.b / 4) * 16;
 let stepI = 0; function pump() { if (!M.ac || M.ac.state !== 'running' || paused) return; const r = G.bpm / 60 * G.ts, now = M.ac.currentTime; if (film) { if (!save.quiet) film.score(now); return; } if (stepI / 4 < G.b - .5 || stepI / 4 > G.b + 2) stepI = Math.ceil(G.b * 4); while (stepI / 4 < G.b + .12 * r) { if (!save.quiet) { const own = save.track > 0 && save.track < M.TRACKS.length, menuOn = mode !== 'play', boss = G.boss && !G.boss.dead; M.step(menuOn ? stepI : stepI - (boss ? boss0() : G.zb * 4), Math.max(now, now + (stepI / 4 - G.b) / r), { track: menuOn ? 0 : own ? save.track : G.tut ? 1 : G.zone === ANY ? G.pre ? 6 : G.trk : boss ? 6 : G.daily && G.dl?.seed % 3 === 0 ? 7 : G.zone > 4 ? G.zone + 4 : 1 + G.zone, s: 15 / G.bpm, calm: !menuOn && (G.b < 8 && !save.cutOk || G.slow) }); }; stepI++; } }
 let lastDraw = 0, drawn = 0, shots = 0, shotT = 0, fastest = 16.9, last = 0, fr = 0, loaded = false, slowN = 0, avg = 16;
 function tick(ms) { requestAnimationFrame(tick); const raw = ms - last, d = Math.min(.05, raw / 1000); last = ms; if (window.HOLD || document.hidden) return;
-  if (!paused) { drive(d); update(d); if (mode === 'play' && (G.dead > 1.7 && !G.war || G.won)) end(); hud(d); pump(); if (++fr % 4 === 0) M.sfx.engine(mode === 'play' && !G.dead ? 1 : 0, G.bpm / 126 * G.ts + G.kickCam, G.vx); const cap = G.fps || (mode === 'over' ? 30 : save.cap), gap = cap && 1000 / cap;
+  if (!paused) { drive(d); update(d); if (mode === 'play' && (G.dead > 1.7 && !G.war || G.won)) end(); if (mode === 'play' && G.goal > 7) deliver(); hud(d); pump(); if (++fr % 4 === 0) M.sfx.engine(mode === 'play' && !G.dead ? 1 : 0, G.bpm / 126 * G.ts + G.kickCam, G.vx); const cap = G.fps || (mode === 'over' ? 30 : save.cap), gap = cap && 1000 / cap;
     if (ms - lastDraw > gap - 3 || !cap) { ft = clamp((ms - drawn) * .06, .1, 6); drawn = ms; lastDraw = Math.max(ms - gap, lastDraw + gap); draw(); shots++; } } // lastDraw keeps the rhythm, so a cap of 60 also works on a 90 Hz screen
   if (ms - shotT > 500) { $('fps').textContent = save.fps ? Math.round(shots * 1000 / (ms - shotT)) + ' fps' : ''; shots = 0; shotT = ms; }
   if (!loaded) { loaded = true; $('load').hidden = true; $('menu').hidden = false; } if (raw < 200) { avg = avg * .95 + raw * .05; fastest = Math.min(fastest, avg); if (++slowN > 80 && avg > 21 && scale > .5 && !save.gfx) { save.auto = scale *= .84; store(); slowN = 0; avg = 16; fit(); } } }
@@ -668,5 +718,5 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' || location.h
 if (navigator.serviceWorker?.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (mode === 'title' && !sheet) location.reload(); });
 if (invite && save.tut) versus();
 openDare(); addEventListener('hashchange', openDare);
-if (['127.0.0.1', 'localhost'].includes(location.hostname)) window.S = { spot, ready, push, open, hop, day, dayUI, daily, picture, FIN, finale, story, get film() { return film; }, cam, FX, FY, teach, STEPS, lesson, solved, pull, keys, result, readDare, get dare() { return dare; }, get pc() { return pc; }, get paused() { return paused; }, pause, get mode() { return mode; }, warn, menu, openSheet, wear, get G() { return G; }, update, draw, reset, cut, hole, go, end, bits, M, save, set mode(m) { mode = m; } };
+if (['127.0.0.1', 'localhost'].includes(location.hostname)) window.S = { bossIn, deliver, goal, need, volley, warden, spot, ready, push, open, hop, day, dayUI, daily, picture, FIN, finale, story, get film() { return film; }, cam, FX, FY, teach, STEPS, lesson, solved, pull, keys, result, readDare, get dare() { return dare; }, get pc() { return pc; }, get paused() { return paused; }, pause, get mode() { return mode; }, warn, menu, openSheet, wear, get G() { return G; }, update, draw, reset, cut, hole, go, end, bits, M, save, set mode(m) { mode = m; } };
 requestAnimationFrame(tick);

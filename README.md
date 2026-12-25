@@ -18,6 +18,7 @@
 | **Pause** | Top corner | `Esc` |
 
 - **Cut** removes the marked slab of road. Gaps close, and anything inside is crushed.
+- **Both powers are limited.** You hold three cuts. With two gone they overheat and refill slower. Closing broken road gives half a cut back. Each black hole in a stage costs more light than the last.
 - **Lights** charge the black hole and unlock ships.
 - **Near misses** build a chain worth up to x5.
 - **Your last lap** comes back as a rival and drops mines on the line you rode.
@@ -34,11 +35,11 @@ Ten zones, each with a Warden at the end. A black hole ate the city's rules and 
 
 | Zone | What's new there |
 |---|---|
-| 1. Ember Ring | Walls, pillars and broken road |
+| 1. Ember Ring | Fires that swell as you get near |
 | 2. Cold Quarter | Hammers that drop on the beat |
 | 3. Acid Works | Moving walls |
 | 4. Red Shift | Doors that slide as you reach them |
-| 5. Event Horizon | Every trick so far, with gravity and time misbehaving |
+| 5. Event Horizon | Rows that jump a lane and back on every beat |
 | 6. Signal Lost | Hologram walls you can drive through |
 | 7. Jaw Street | Walls that bite shut around one lane |
 | 8. Laser Choir | Lanes that light up, then fire |
@@ -49,11 +50,15 @@ Every zone can be played on three modes:
 
 | Mode | Speed and walls | Warden | Riddle | Score |
 |---|---|---|---|---|
-| **Easy** | Slower, wider doors, one extra life | 2 cuts | Comes with the hint | x1 |
-| **Medium** | As intended | 3 cuts | Hint after three crashes | x1.5 |
-| **Hard** | Fast and packed | 4 cuts, fires constantly | A harder riddle, no hints | x2 |
+| **Easy** | Slower, wider doors, one extra life. A cut refills in 8 s | 2 cuts | Comes with the hint | x1 |
+| **Medium** | As intended. A cut refills in 11 s | 3 cuts | Hint after three crashes | x1.5 |
+| **Hard** | Fast and packed. A cut refills in 14 s | 4 cuts, attacks longer | A harder riddle, no hints | x2 |
 
-There are five ships with different trade-offs, 26 missions, and a new daily delivery every midnight: its own name, zone, course, boss, two twists and three jobs, the same for everyone. Deliver it and one of six endings goes off. Any result can be shared as a picture, with a link that dares a friend to beat your score on the same road. When you crash, the game tells you what hit you and how to avoid it.
+**The Warden** attacks first, and a cut bounces off him while he does. When he glows he's open for a few beats. Each one fights with what his district lost: hail, boulders, lasers, jaws.
+
+The road has an end. Beat the last Warden and somebody opens the door. After that there's only Anything.
+
+There are five ships with different trade-offs, 27 missions, and a new daily delivery every midnight: its own name, zone, course, boss, two twists and three jobs, the same for everyone. Deliver it and one of six endings goes off. Any result can be shared as a picture, with a link that dares a friend to beat your score on the same road. When you crash, the game tells you what hit you and how to avoid it.
 
 ![The menu, the hangar, and a Warden](docs/screens.jpg)
 
