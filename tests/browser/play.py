@@ -18,6 +18,8 @@ BOT="""(maxs)=>{const log=[];let n=0;while(S.G.tut&&!S.STEPS[S.G.tut.i].end&&n++
 with sync_playwright() as p:
   b=p.chromium.launch(args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
   pg=mk(b,390,800,True); pg.evaluate("D(1)"); pg.screenshot(path=O+'a0.png')
+  for _ in range(7): pg.tap('#title h1')
+  print('7 taps on the title open every stage',pg.evaluate("[S.save.any,S.open(10)]")); pg.evaluate("S.save.any=0;S.menu();0")
   pg.tap('#ride'); pg.evaluate("run(60);D()"); pg.screenshot(path=O+'a1.png')
   # untouched: must not skip
   print('idle 60s stays on step',pg.evaluate("run(3600),S.G.tut.i")); print('tutorial bot',pg.evaluate("("+BOT+")(400)"))
