@@ -14,7 +14,7 @@ JS="""async()=>{const zs=window.zs={};const bad=[],W=innerWidth,H=innerHeight;co
  S_.save.fps=true;S_.save.cap=60;S_.menu();S_.openSheet('settings');for(let i=0;i<3;i++){$('tabs').children[i].click();await chk('settings'+i,'#settings')}
  S_.dayUI();await chk('day','#day');S_.menu();S_.warn(()=>{});await chk('warn','#warn');
  S_.menu();S_.save.mode=1;S_.go(false);S_.G.zone=4;S_.G.pre=0;S_.G.score=1234567;S_.pause();await chk('pause','#over');$('again').click();
- S_.G.why='gapNone';S_.G.hits=['mv','sl','mine','ham','ball'];S_.G.t=754;S_.G.lights=400;S_.G.ncut=9;S_.G.holes=2;S_.end();await chk('over','#over');$('share').click();await chk('card','#card');
+ S_.G.why='gapNone';S_.G.hits=['mv','sl','mine','ham','ball'];S_.G.t=754;S_.G.lights=400;S_.G.ncut=9;S_.G.holes=2;S_.G.up=1;S_.end();await chk('over','#over');$('share').click();await chk('card','#card');
  S_.menu();location.hash='v=9.2.gjdgxr.5yc1z';await new Promise(r=>setTimeout(r,80));if(!S_.dare)bad.push('dare did not open');await chk('dare','#dare');S_.menu();
  S_.teach();for(let i=0;i<9;i++){S_.lesson(i);await chk('tut'+i,'#tut')}
  $('tut').hidden=true;$('hud').hidden=false;for(const t of ['Riddle solved\\nEvent Horizon','Your last lap\\nis hunting you','The walls went home','Left-handed motorway','It’s watching you','+1,23,45,678','Event Horizon\\nMedium']){$('msg').textContent=t;$('msg').className='on';await chk('msg','body>#msg');const r=document.createRange();r.selectNodeContents($('msg'));const b=r.getBoundingClientRect();if(b.left<4||b.right>W-4)bad.push('msg "'+t.slice(0,14)+'" '+Math.round(b.left)+'..'+Math.round(b.right)+'/'+W)}
