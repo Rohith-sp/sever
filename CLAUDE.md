@@ -19,6 +19,8 @@ README has the file table. Also:
 - `q` in `genBar()` runs from 0 to 1 inside a stage and makes it denser and more like itself towards the Warden.
 - Limits on cuts and black holes are numbers in `MODES` (`cool`, `lock`, `heat`, `back`, `hole`, `cold`), used by `recharge()`, `cut()` and `need()`. Multiplayer and the tutorial ignore them.
 - The Warden attacks for `att` beats (`volley()`, one attack per stage) and is open for `win` beats (`w.open`). Only then can a cut hurt him.
+- `cool()` drains the chain after 8 beats without risk (not on Easy). `ZONES[].boss` is the Warden's name, `say` the customer's text at beat 56.
+- `save.top` holds the best score per starting stage and mode (`key()`), `save.log` the last 60 dailies. `G.old` marks a daily from another day, opened by a dare: it never touches the streak, the log or today's best.
 - Ending: the last Warden or the stage 10 riddle calls `goal()`, then `deliver()` plays `ENDING` and shows the results. `save.home` lists the modes finished.
 - `STORY` in `data.js` pairs line by line with `SHOTS` in `story()` and with bars of `scene()` in `music.js`.
 - The content security policy in `index.html` blocks inline scripts, inline styles and all outside connections.

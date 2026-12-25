@@ -20,7 +20,7 @@
 - **Cut** removes the marked slab of road. Gaps close, and anything inside is crushed.
 - **Both powers are limited.** You hold three cuts. With two gone they overheat and refill slower. Closing broken road gives half a cut back. Each black hole in a stage costs more light than the last.
 - **Lights** charge the black hole and unlock ships.
-- **Near misses** build a chain worth up to x5.
+- **Near misses** build a chain worth up to x5. On Medium and Hard it cools if you play safe for eight beats. Cutting broken road at the last second pays extra and gives the whole cut back.
 - **Your last lap** comes back as a rival and drops mines on the line you rode.
 
 A short playable tutorial covers all of this the first time you open the game. You can skip it.
@@ -52,11 +52,13 @@ Every zone can be played on three modes:
 |---|---|---|---|---|
 | **Easy** | Slower, wider doors, two extra lives. A cut refills in 8 s | 2 cuts | Comes with the hint | x1 |
 | **Medium** | As intended. A cut refills in 11 s | 3 cuts | Hint after three crashes | x1.5 |
-| **Hard** | Fast and packed. A cut refills in 14 s | 4 cuts, attacks longer | A harder riddle, no hints | x2 |
+| **Hard** | Fast and packed. A cut refills in 14 s | 4 cuts, attacks more | A harder riddle, no hints | x2 |
 
-**The Warden** attacks first, and a cut bounces off him while he does. When he glows he's open for a few beats. Each one fights with what his district lost: hail, boulders, lasers, jaws.
+**The Warden** is the mayor, who went in to fix it and came back once per district. He attacks first, and a cut bounces off him while he does. When he glows he's open for a few beats. Each one fights with what his district lost: hail, boulders, lasers, jaws.
 
 The road has an end. Beat the last Warden and somebody opens the door. After that there's only Anything.
+
+Somebody ordered this pizza, and they text you before every Warden.
 
 There are five ships with different trade-offs, 27 missions, and a new daily delivery every midnight: its own name, zone, course, boss, two twists and three jobs, the same for everyone. Deliver it and one of six endings goes off. Any result can be shared as a picture, with a link that dares a friend to beat your score on the same road. When you crash, the game tells you what hit you and how to avoid it.
 
