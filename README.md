@@ -23,7 +23,7 @@
 - **Near misses** build a chain worth up to x5.
 - **Your last lap** comes back as a rival and drops mines on the line you rode.
 
-A short playable tutorial covers all of this the first time you open the game.
+A short playable tutorial covers all of this the first time you open the game. You can skip it.
 
 </td></tr></table>
 
@@ -50,7 +50,7 @@ Every zone can be played on three modes:
 
 | Mode | Speed and walls | Warden | Riddle | Score |
 |---|---|---|---|---|
-| **Easy** | Slower, wider doors, one extra life. A cut refills in 8 s | 2 cuts | Comes with the hint | x1 |
+| **Easy** | Slower, wider doors, two extra lives. A cut refills in 8 s | 2 cuts | Comes with the hint | x1 |
 | **Medium** | As intended. A cut refills in 11 s | 3 cuts | Hint after three crashes | x1.5 |
 | **Hard** | Fast and packed. A cut refills in 14 s | 4 cuts, attacks longer | A harder riddle, no hints | x2 |
 

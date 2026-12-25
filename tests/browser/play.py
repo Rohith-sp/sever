@@ -22,6 +22,11 @@ with sync_playwright() as p:
   for _ in range(7): pg.tap('#title h1')
   print('7 taps on the title open every stage',pg.evaluate("[S.save.any,S.open(10)]")); pg.evaluate("S.save.any=0;S.menu();0")
   pg.tap('#ride'); pg.evaluate("run(60);D()"); pg.screenshot(path=O+'a1.png')
+  # skipping the tutorial starts a real run, and the first broken road still teaches the cut
+  pg.evaluate("S.menu();0"); pg.evaluate("S.teach();run(30);D(1)"); pg.tap('#ts'); print('tutorial skipped',pg.evaluate("[S.mode,!S.G.tut,S.save.tut,S.save.cutOk]"))
+  # a new player who lets go is not carried past stage 1; after a crash the riddle works
+  I="(()=>{S.save.reach=0;S.save.found=[];S.save.fails=%s;S.save.mode=0;S.menu();const m=document.getElementById('zq').textContent;S.go(false);S.G.q.moved=1;for(let i=0;i<900;i++){S.G.inv=1;S.G.gaps=[];S.G.hull=3;S.update(1/60)}return[S.G.zone,m]})()"
+  print('let go: new player, then after a crash',pg.evaluate(I%"{}"),pg.evaluate(I%"{10:1}")); pg.evaluate("S.save.reach=0;S.save.found=[];S.save.fails={};S.save.tut=0;S.menu();S.teach();0")
   # untouched: must not skip
   print('idle 60s stays on step',pg.evaluate("run(3600),S.G.tut.i")); print('tutorial bot',pg.evaluate("("+BOT+")(400)"))
   pg.evaluate("D()"); pg.screenshot(path=O+'a2.png'); pg.tap('#tut button'); print('after',pg.evaluate("[S.mode,S.save.tut,S.G.tut]"))
