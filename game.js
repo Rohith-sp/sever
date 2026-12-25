@@ -470,20 +470,20 @@ function story(then) {
     { cam: k => set([0, 26 - k * 5, 12], [0, 20, -160]) },
     { on: () => M.sfx.any('whisper', .6), cam: k => set([0, 24, 12], [0, 20, -160], 66, ease(k) * Math.PI * 2) },
     { on: () => { M.sfx.any('roar', .8); buzz([80, 40, 260]); }, cam: k => set([0, 8, 9], [0, 31, -160], 58 - ease(k) * 42) },
-    { go: f => { if (f.s > .3 && !G.cityCut && every(f, 1)) slab(); }, cam: k => set([-9 + k * 4, 15, 13], [2, 1, -70], 58) },
-    { go: f => { if (every(f, .42)) { const i = f.k % 5; G.haz.push({ k: 'b', d: G.D + U * 3, x: LANE([0, 4, 1, 3, 2][i]), w: 2.4, h: 7, z: 2.4, s: rnd(), ham: 1 }); } }, cam: k => set([0, 3.2, 10], [0, 7, -50], 62, -.14 + k * .1) },
+    { go: f => { if (every(f, .8)) slab(); }, cam: k => set([-9 + k * 4, 15, 13], [2, 1, -70], 58) },
+    { go: f => { if (every(f, .4)) { const i = f.k % 5; G.haz.push({ k: 'b', d: G.D + U * 3, x: LANE([0, 4, 1, 3, 2][i]), w: 2.4, h: 7, z: 2.4, s: rnd(), ham: 1 }); } }, cam: k => set([0, 3.2, 10], [0, 7, -50], 62, -.14 + k * .1) },
     { on: () => { G.haz = []; G.boss = { hp: 3, full: 3, r: 190, t: 3.3, shot: 9, a: 0 }; M.sfx.any('laugh', .9); buzz([90, 60, 90, 60, 260]); }, go: () => { G.boss && (G.boss.t = 3.6); }, cam: k => set([0, 3, 9], [0, 9, -60], 52 - k * 14) },
     { on: () => { G.boss = null; G.haz = []; }, go: box, cam: k => { const a = 2.2 - k * 1.5; set([G.x + Math.cos(a) * 5.4, 2.1, 1 + Math.sin(a) * 5.4], [G.x, .9, .4], 50); } },
     { on: () => { G.surge = 40; }, go: box, cam: k => set([G.x - 2.6 + k, 3.3, 5.4], [G.x, 1.4, -6], 62 + k * 14, -.12) },
-    { on: () => { G.haz = []; for (let r = 0; r < 3; r++) for (let i = 0; i < 5; i++) G.haz.push({ k: 'b', d: G.D + U * (4.2 + r * .8), x: LANE(i), w: 2.92, h: 5, z: 1.1, s: rnd() }); G.cuts = 3; }, go: f => { box(); if (f.s > 1.25 && !f.done) { f.done = 1; cut(); $('msg').className = ''; } } },
+    { on: () => { G.haz = []; for (let r = 0; r < 3; r++) for (let i = 0; i < 5; i++) G.haz.push({ k: 'b', d: G.D + U * (4.2 + r * .8), x: LANE(i), w: 2.92, h: 5, z: 1.1, s: rnd() }); G.cuts = 3; }, go: f => { box(); if (f.s > 1.58 && !f.done) { f.done = 1; cut(); $('msg').className = ''; } } },
     { on: () => { G.haz = []; G.ech = [0, 1, 2].map(i => ({ rec: G.rec.map((x, j) => Math.sin(j * .06 + i * 2) * 5), i, born: G.b - 3, soft: 0 })); M.sfx.any('shriek', .5); }, go: () => { G.haz = []; }, cam: k => set([5 - k * 3, 5.5, 9], [0, 1.5, -46], 56) },
     { on: () => { G.ech = []; G.haz = []; G.surge = 90; }, go: box, cam: k => set([G.x, 3.4 - k * .6, 6.4 - k * 1.6], [G.x, 1.6, -5], 52) },
     { on: () => { logo.hidden = false; G.flash = 1; G.shake = 2; G.wave = 1; G.kickCam = 1; M.sfx.nova(); buzz([60, 40, 60, 40, 300]); }, go: () => { G.tx = 0; } },
   ];
   let i = -1, f = null, t0 = 0;
-  const next = () => { if (++i >= STORY.length) return stop(); f = { s: 0, k: -1 }; t0 = G.t; logo.hidden = true; $('fp').style.visibility = 'hidden'; cap.textContent = STORY[i][0]; cap.classList.remove('in'); void cap.offsetWidth; cap.classList.add('in'); SHOTS[i].on?.(); };
-  const stop = () => { film = null; el.hidden = true; G.surge = 0; M.sfx.reset(); then(); };
-  film = { next, stop, get i() { return i; }, shoot() { f.s = G.t - t0; const k = clamp(f.s / STORY[i][1], 0, 1); SHOTS[i].cam?.(k); }, tick() { f.s = G.t - t0; G.tx = Math.sin(G.t * 1.1) * 3; SHOTS[i].go?.(f); if (film && f.s > STORY[i][1]) next(); } };
+  const next = auto => { if (++i >= STORY.length) return stop(); const m = auto ? f.m - 48 : 0; if (!auto) M.endScene(); t0 = auto ? t0 + STORY[i - 1][1] : G.t; f = { s: 0, k: -1, m }; logo.hidden = true; $('fp').style.visibility = 'hidden'; cap.textContent = STORY[i][0]; cap.classList.remove('in'); void cap.offsetWidth; cap.classList.add('in'); SHOTS[i].on?.(); };
+  const stop = () => { film = null; M.endScene(); el.hidden = true; G.surge = 0; M.sfx.reset(); then(); };
+  film = { next, stop, get i() { return i; }, shoot() { f.s = G.t - t0; const k = clamp(f.s / STORY[i][1], 0, 1); SHOTS[i].cam?.(k); }, tick() { f.s = G.t - t0; G.tx = Math.sin(G.t * 1.1) * 3; SHOTS[i].go?.(f); if (film && f.s > STORY[i][1]) next(true); }, score(now) { f.s = G.t - t0; for (; f.m * M.UNIT < f.s + .14; f.m++) if (f.m >= f.s / M.UNIT - 1) { const b = i + (f.m > 47 ? 1 : 0); if (b < STORY.length) M.scene(b, f.m % 48, Math.max(now, now + f.m * M.UNIT - f.s)); } } };
   el.hidden = false; next();
 }
 $('film').onclick = e => { if (!film) return; M.wake(); e.target.id === 'fs' ? film.stop() : film.next(); };
@@ -565,7 +565,7 @@ for (const n of ['contextmenu', 'gesturestart']) document.addEventListener(n, e 
 document.addEventListener('visibilitychange', () => { G.war?.hidden(document.hidden); if (document.hidden) { pause(true); M.ac?.suspend(); } else M.ac?.resume(); }); addEventListener('resize', () => fit());
 
 const boss0 = () => G.boss.b0 ||= Math.ceil(G.b / 4) * 16;
-let stepI = 0; function pump() { if (!M.ac || M.ac.state !== 'running' || paused) return; const r = G.bpm / 60 * G.ts, now = M.ac.currentTime; if (stepI / 4 < G.b - .5 || stepI / 4 > G.b + 2) stepI = Math.ceil(G.b * 4); while (stepI / 4 < G.b + .12 * r) { if (!save.quiet) { const own = save.track > 0 && save.track < 9, menuOn = mode !== 'play', boss = G.boss && !G.boss.dead; M.step(menuOn ? stepI : stepI - (boss ? boss0() : G.zb * 4), Math.max(now, now + (stepI / 4 - G.b) / r), { track: film ? 6 : menuOn ? 0 : own ? save.track : G.tut ? 1 : G.zone === 5 ? G.pre ? 6 : G.trk : boss ? 6 : G.daily && !G.zone ? 7 : 1 + G.zone, s: 15 / G.bpm, calm: !menuOn && (G.b < 8 && !save.cutOk || G.slow) }); }; stepI++; } }
+let stepI = 0; function pump() { if (!M.ac || M.ac.state !== 'running' || paused) return; const r = G.bpm / 60 * G.ts, now = M.ac.currentTime; if (film) { if (!save.quiet) film.score(now); return; } if (stepI / 4 < G.b - .5 || stepI / 4 > G.b + 2) stepI = Math.ceil(G.b * 4); while (stepI / 4 < G.b + .12 * r) { if (!save.quiet) { const own = save.track > 0 && save.track < 9, menuOn = mode !== 'play', boss = G.boss && !G.boss.dead; M.step(menuOn ? stepI : stepI - (boss ? boss0() : G.zb * 4), Math.max(now, now + (stepI / 4 - G.b) / r), { track: menuOn ? 0 : own ? save.track : G.tut ? 1 : G.zone === 5 ? G.pre ? 6 : G.trk : boss ? 6 : G.daily && !G.zone ? 7 : 1 + G.zone, s: 15 / G.bpm, calm: !menuOn && (G.b < 8 && !save.cutOk || G.slow) }); }; stepI++; } }
 let lastDraw = 0, last = 0, fr = 0, loaded = false, slowN = 0, avg = 16;
 function tick(ms) { requestAnimationFrame(tick); const raw = ms - last, d = Math.min(.05, raw / 1000); last = ms; if (window.HOLD || document.hidden) return;
   if (!paused) { drive(d); update(d); if (mode === 'play' && (G.dead > 1.7 && !G.war || G.won)) end(); hud(d); pump(); if (++fr % 4 === 0) M.sfx.engine(mode === 'play' && !G.dead ? 1 : 0, G.bpm / 126 * G.ts + G.kickCam, G.vx); const cap = G.fps || (mode === 'over' ? 30 : 0); if (!cap || ms - lastDraw > 1000 / cap - 4) { lastDraw = ms; draw(); } }

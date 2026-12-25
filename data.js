@@ -7,20 +7,20 @@ export const ZONES = [
   { n: 'Event Horizon', r: 'Time stops at the horizon. Stop it three times.', h: 'Pause {n} times in this zone.', q: [3, 3, 5], x: 'A clock that stops five times isn’t broken. It’s an invitation.', p: [.85, .2, .2, .35, .5, .3, .9, .2, .6], tip: 'Everything at once', why: 'This district lost time and gravity', odd: [['Upside down', 8, 'roll', Math.PI], ['Left is right', 6, 'rev', 1], ['Mirror hour', 8, 'mirror', 1], ['Every you at once', 10, 'crowd', 1], ['Slow light', 8, 'surge', -50]] },
   { n: 'Anything', r: 'The loneliest number here is the one counting you. Poke it.', h: 'Tap or click your score {n} times.', q: [7, 7, 7], p: [.55, .1, .45, .1, .8, .25, .75, .15, .4], tip: 'Good luck', why: 'Every rule it ate ended up here' },
 ];
-// The intro, one line per shot: [caption, seconds]. The matching camera moves are in story() in game.js.
+// The intro, one line per shot: [caption, seconds]. Each is one bar of the score in music.js. The matching camera moves are in story() in game.js.
 export const STORY = [
-  ['In the year 9999, the city ran out of space.', 3],
+  ['In the year 9999, the city ran out of space.', 3.2],
   ['So they rolled it up. Like a burrito.', 3.2],
   ['Then somebody dropped a black hole in it.', 3.2],
-  ['It ate the city’s rules. Every district lost a different one.', 3.4],
-  ['Now gravity takes days off, and walls fall out of the sky.', 3.4],
-  ['The mayor tried to fix it. He’s a giant ring now. We call him the Warden.', 3.6],
-  ['And you? You deliver pizza.', 3],
-  ['A new address every day. It’s always behind the black hole.', 3.6],
-  ['Luckily, your pizza cutter also cuts roads.', 3.4],
-  ['Time broke too, so yesterday’s you is still on the road. Dodge yourself.', 3.4],
-  ['The pizza is getting cold.', 2.6],
-  ['', 2.6],
+  ['It ate the city’s rules. Every district lost a different one.', 3.2],
+  ['Now gravity takes days off, and walls fall out of the sky.', 3.2],
+  ['The mayor tried to fix it. He’s a giant ring now. We call him the Warden.', 3.2],
+  ['And you? You deliver pizza.', 3.2],
+  ['A new address every day. It’s always behind the black hole.', 3.2],
+  ['Luckily, your pizza cutter also cuts roads.', 3.2],
+  ['Time broke too, so yesterday’s you is still on the road. Dodge yourself.', 3.2],
+  ['The pizza is getting cold.', 3.2],
+  ['', 3.2],
 ];
 // Slab War is finished but locked. To release it: set this to true, add 'war.js' and 'net.js' to FILES in sw.js,
 // and add wss://0.peerjs.com to connect-src in index.html.

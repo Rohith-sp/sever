@@ -114,6 +114,38 @@ export function step(i, t, { track = 0, s = .12, calm = false } = {}) { // i cou
   if (big && !calm && p === 0 && (b === 0 || b % 16 === 9)) drum('rise', t, .3, { rate: 3.3 / (s * 16) });
   if (trimmed) return; if (i >= 0 || !big) PLAY[calm ? 0 : track]({ i: Math.max(0, i), p, b, t, s, x });
 }
+
+/* ---- the story's score: one bar per shot, 48 units to the bar, so 3 units are a sixteenth and 2 are an eighth of a 6/8 tarantella ---- */
+export const UNIT = 3.2 / 48; let bus = null;
+export function endScene() { if (bus) { bus.gain.setTargetAtTime(0, ac.currentTime, .06); bus = null; } }
+const _ = 0, D5 = 74, TARANTELLA = { // eighth notes, midi numbers
+  7: [D5, 69, D5, 76, D5, 76, 77, 76, D5, 81, _, _, 79, 77, 76, 77, 76, D5, 76, 73, 69, D5, _, _],
+  8: [79, 77, 79, 82, 81, 79, 81, 79, 77, D5, _, _, _, _, _, _, _, _, 69, 71, 73, D5, 76, 73],
+  9: [D5, 77, D5, 70, D5, 77, 76, 79, 76, 72, 76, 79, 77, 81, 77, D5, 77, 81, 86, _, 81, 77, _, D5],
+  10: [69, 73, 76, 69, 73, 76, 70, 74, 77, 70, 74, 77, 72, 75, 78, 72, 75, 78, 73, 76, 79, 82, _, _],
+}, ROOTS = { 7: [38, 38, 45, 38], 8: [43, 38, 45, 45], 9: [46, 48, 38, 38], 10: [45, 46, 48, 49] };
+export function scene(bar, u, t) {
+  if (!bus) { bus = ac.createGain(); bus.connect(dry); } if (lastTrack !== -2) { lastTrack = -2; trim.gain.setTargetAtTime(.8, t, .02); dl.delayTime.setTargetAtTime(.4, t, .02); }
+  const o = { to: bus }, at = (...l) => l.includes(u), S = UNIT, pad = (n, v = .15, len = 47) => n.forEach((k, i) => syn('pad', t, k, v, len * S, { ...o, pan: (i - 1.5) * .3 })), bell = (n, v = .2) => shot('bell', t, v, { rate: st(n, 69), ec: 1, ...o }), low = (n, v, len, slide = 0) => bass('s808', t, n, v, len * S, { slide, ...o }), hrp = (n, v, x) => syn('harp', t, n, v, 9 * S, { ec: 1, ...o, ...x }), d = (n, v, x) => drum(n, t, v, { ...o, ...x });
+  const tune = m => { if (m[u]) bell(m[u]); };
+  if (bar === 0) { if (!u) { pad([50, 57, 62, 65], .17); low(26, .22, 40); } tune({ 0: 74, 18: 77, 24: 76, 36: 69 }); if (u % 12 === 6) hrp([62, 65, 69, 65][u / 12 | 0], .09); }              // the city: wide and quiet
+  else if (bar === 1) { if (!u) { pad([46, 58, 62, 65], .17); low(34, .22, 40); } tune({ 0: 74, 18: 70, 24: 72, 36: 65 }); if (u % 3 === 0) hrp([58, 62, 65, 70, 74, 70, 65, 62][(u / 3) % 8], .06 + u * .0016, { pan: Math.sin(u * .26) * .8 }); } // rolling round and round
+  else if (bar === 2) { if (!u) { low(31, .5, 44, .5); syn('stab', t, 43, .5, 0, { ec: 1, ...o }); syn('stab', t, 44, .3, 0, o); d('crash', .3); } if (u === 12) pad([43, 50, 55, 58], .12, 35); if (at(24, 36)) bell(u === 24 ? 85 : 79, .15); if (at(24, 27, 36, 39)) d('kick', at(24, 36) ? .7 : .4); } // the hole: a heartbeat
+  else if (bar === 3) { if (!u) { pad([45, 57, 61, 64], .11); d('rise', .16, { rate: 1 }); } if (u % 6 === 0) { hrp([57, 58, 61, 58, 64, 61, 58, 57][u / 6], .24); hrp([57, 58, 61, 58, 64, 61, 58, 57][u / 6] - 12, .16); } if (at(0, 12, 24, 36)) { d('kick', .6); low(33, .3, 9); } if (at(12, 36)) d('clap', .25); } // rules going missing, one per beat
+  else if (bar === 4 || bar === 5) {
+    const w = bar === 5, L = w ? [46, 46, 46, 47, 45, 45, 44, 45] : [50, 50, 53, 50, 56, 53, 50, 49]; if (!u) { pad(w ? [46, 53, 58, 61] : [50, 53, 57, 62], .11); d('crash', .2); }
+    if (u % 6 === 0) { hrp(L[u / 6] + 12, .22); syn('saw7', t, L[u / 6], w ? .2 : .11, 5 * S, o); } if (at(0, 18, w ? 30 : 24)) { d(w ? 'gab' : 'kick', w ? .38 : .62); low(w ? 34 : 38 - 12, .32, 8); } if (at(12, 36)) { d('sn', .5); d('clap', .3); } if (u % 6 === 3) d('hat', .12);
+    if (w && at(0, 6, 12, 24)) { syn('stab', t, { 0: 58, 6: 59, 12: 58, 24: 57 }[u], .34, 5 * S, { ec: 1, ...o }); } if (w && u === 36) { d('open', .2); } if (w && u > 40) d('sn', .12 + (u - 40) * .03); }                // the Warden gets the brass
+  else if (bar === 6) { const M = { 24: 69, 26: 69, 28: 69, 30: 69, 32: 70, 34: 69, 36: 73, 38: 73, 40: 76, 42: 73, 44: 71, 46: 69 }; if (!u) { d('kick', .5); bell(62, .12); } if (u === 12) hrp(62, .22); if (u === 18) hrp(57, .2); if (M[u]) { hrp(M[u], .14 + (u - 24) * .009); shot('tumbi', t, .1 + (u - 24) * .005, { rate: st(M[u], 69), ...o }); } if (at(36, 42)) d('clap', .3); } // everything stops. Then a mandolin
+  else if (bar < 11) {
+    const stop = bar === 8 && u >= 24, out = bar === 10 && u >= 42, n = u % 2 ? 0 : TARANTELLA[bar][u / 2], r = ROOTS[bar][u / 12 | 0], maj = [45, 46, 48].includes(r), full = bar > 8;
+    if (n) { hrp(n, .3); shot('tumbi', t, .17, { rate: st(n, 69), pan: -.25, ...o }); if (full) { syn('saw7', t, n, .11, 2 * S, { ec: 1, ...o }); hrp(n + (bar === 9 ? 12 : -12), .12, { pan: .5 }); } if (u % 6 === 0) bell(n, .06); }
+    if (bar === 8 && u === 24) { low(33, .38, 20, .5); d('crash', .3); } if (stop || out) return;
+    if (u % 12 === 0) { d('kick', .6); low(r - 12 + (r < 40 ? 12 : 0), .3, 5); syn('harp', t, r, .26, 5 * S, o); } if (u % 12 === 6) { d('clap', .32); for (const k of [12, maj ? 16 : 15, 19]) hrp(r + k, .1, { pan: .3 }); if (full) d('kick', .4); }
+    if (u % 2 === 0) d('hat', u % 6 ? .08 : .17, { pan: .3, rate: 1.15 }); if (full && u % 12 === 0) for (const k of [12, maj ? 16 : 15, 19]) syn('saw7', t, r + k, .07, 11 * S, o);
+    if (bar === 10) { if (!u) d('rise', .3, { rate: 3.3 / 2.8 }); if (u % (u < 24 ? 3 : 2) === 0) d('sn', .08 + u * .009, { rate: 1 + u * .008 }); } }                                                  // the delivery, faster and faster
+  else { if (!u) { d('crash', .38); d('gab', .38); low(26, .34, 44); for (const k of [38, 50, 57, 62, 65, 69, 74]) syn('saw7', t, k, .08, 40 * S, { ec: 1, pan: (k % 5 - 2) * .3, ...o }); bell(86, .22); } if (at(12, 14, 16, 18)) hrp({ 12: 86, 14: 81, 16: 77, 18: 74 }[u], .28); if (u === 24) { d('kick', .7); d('clap', .4); hrp(62, .3); hrp(50, .3); bell(74, .2); } } // the title: one big chord, and a wink
+}
 const on = () => ac && !muted && ac.state === 'running', now = () => ac.currentTime;
 let run = 0, runT = 0;
 const duck = (depth, hold, back) => { const g = dry.gain, t = now(); g.cancelScheduledValues(t); g.setTargetAtTime(depth, t, .012); g.setTargetAtTime(1, t + hold, back); };
