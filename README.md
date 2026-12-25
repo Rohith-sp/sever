@@ -34,11 +34,11 @@ Five zones, each with a new hazard and a Warden at the end. Every zone can be pl
 
 | Mode | Speed and walls | Warden | Riddle | Score |
 |---|---|---|---|---|
-| **Easy** | Slower, wider doors, one extra hull | 2 cuts | Comes with the hint | x1 |
+| **Easy** | Slower, wider doors, one extra life | 2 cuts | Comes with the hint | x1 |
 | **Medium** | As intended | 3 cuts | Hint after three crashes | x1.5 |
 | **Hard** | Fast and packed | 4 cuts, fires constantly | A harder riddle, no hints | x2 |
 
-There are five ships with different trade-offs, 23 missions, and a daily run that gives everyone the same course. When you crash, the game tells you what hit you and how to avoid it.
+There are five ships with different trade-offs, 23 missions, and a new daily delivery every midnight: its own name, zone, course, boss, two twists and three jobs, the same for everyone. Deliver it and one of six endings goes off. Any result can be shared as a picture. When you crash, the game tells you what hit you and how to avoid it.
 
 ![The menu, the hangar, and a Warden](docs/screens.jpg)
 
@@ -94,6 +94,10 @@ There's no game engine, framework, build step, image or audio file in the game. 
 | File | What it does |
 |---|---|
 | `game.js` | Rules, scene, tutorial, riddles, menus, input |
+| `daily.js` | The daily delivery, worked out from the date |
+| `card.js` | The share picture |
+| `boot.js` | Says what's wrong if the game can't start |
+| `tests/check.mjs` | Release checks, also run by GitHub on every push |
 | `chaos.js` | The last stage: events, invented rules, pop-ups, faces |
 | `gl.js` | A small WebGL2 renderer, about 5 KB compressed |
 | `shaders.js` | The city, wet road, black holes, bloom and lens effects |
@@ -117,3 +121,12 @@ python3 -m http.server
 ```
 
 Then open `http://localhost:8000`. When you change a file, change `VERSION` in `sw.js` too, so returning players get the update.
+
+## Releasing a change
+
+```
+node tests/check.mjs --stamp   # gives the new files a new cache version
+node tests/check.mjs           # files, offline cache, security policy, dailies, size budget
+```
+
+Then commit and push to `main`. Players get the update the next time they open the game.

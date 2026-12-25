@@ -13,12 +13,18 @@
 <meta name="theme-color" content="#05070d">
 <meta name="description" content="Cut the world in half before it kills you. A 3D arcade game for phones and computers.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2305070d'/><circle cx='16' cy='16' r='8' fill='none' stroke='%23ff8a3c' stroke-width='3'/><path d='M1 17l30-3v2L1 19z' fill='%23ffd9a8'/></svg>">
+<link rel="canonical" href="https://rohith-sp.github.io/sever/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Sever"><meta property="og:title" content="Sever: deliver a pizza behind a black hole">
+<meta property="og:description" content="A 3D arcade game that opens instantly on any phone or computer. Cut the road, dodge yourself, beat the Warden.">
+<meta property="og:url" content="https://rohith-sp.github.io/sever/"><meta property="og:image" content="https://rohith-sp.github.io/sever/docs/banner.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
+<script src="boot.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="modulepreload" href="game.js"><link rel="modulepreload" href="gl.js"><link rel="modulepreload" href="shaders.js"><link rel="modulepreload" href="music.js"><link rel="modulepreload" href="sfx.js"><link rel="modulepreload" href="data.js"><link rel="modulepreload" href="chaos.js">
+<link rel="modulepreload" href="game.js"><link rel="modulepreload" href="gl.js"><link rel="modulepreload" href="shaders.js"><link rel="modulepreload" href="music.js"><link rel="modulepreload" href="sfx.js"><link rel="modulepreload" href="data.js"><link rel="modulepreload" href="chaos.js"><link rel="modulepreload" href="daily.js"><link rel="modulepreload" href="card.js">
 <link rel="preload" href="lib/saira-800.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
+<noscript><p>Sever needs JavaScript. Turn it on and reload.</p></noscript>
 <canvas id="c" aria-label="Game view"></canvas>
 <div id="hud" hidden>
   <div id="top"><b id="score">0</b><span id="hull" aria-label="Hull"></span><em id="mul"></em></div>
@@ -34,6 +40,8 @@
 </div>
 <div id="mess"></div>
 <p id="msg" aria-live="polite"></p><p id="toast" aria-live="polite"></p>
+
+<div id="film" hidden><h1 hidden><span>Sever</span><span aria-hidden="true">Sever</span></h1><div id="fp" class="mk"><b>Pizza</b><i></i></div><p id="fc" aria-live="polite"></p><button id="fs">Skip</button></div>
 
 <section id="title">
   <h1><span>Sever</span><span aria-hidden="true">Sever</span></h1>
@@ -56,9 +64,11 @@
 <section id="missions" class="sheet" hidden><h2>Missions</h2><p class="bank"></p><ul id="ml"></ul><button class="go back">Back</button></section>
 <section id="settings" class="sheet" hidden><h2>Settings</h2><div id="opts"></div><p class="fine" id="help"></p><button class="go back">Back</button></section>
 
+<section id="day" class="sheet" hidden><h2 id="dn"></h2><p id="dt"></p><ul id="dl"></ul><p id="db"></p><button id="dgo" class="go">Deliver</button><button class="alt back">Back</button></section>
+<section id="card" class="sheet" hidden><canvas id="cc" role="img" aria-label="Your result as a picture"></canvas><p id="ct"></p><button id="cs" class="go">Share</button><div class="row"><button id="cd" class="alt">Save picture</button><button id="cb" class="alt">Back</button></div></section>
 <section id="over" hidden><h2 id="oh"></h2><p id="ow"></p><p id="os"></p><p id="ob"></p><p id="or"></p><button id="again" class="go">Ride again</button><div class="row"><button id="quit" class="alt">Menu</button><button id="share" class="alt">Share</button></div></section>
 <section id="war" class="sheet" hidden><h2 id="wh"></h2><p id="wx"></p><strong id="wc" hidden></strong><input id="wi" hidden maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code"><button id="wa" class="go"></button><button id="wb" class="alt"></button></section>
-<section id="warn" class="sheet" hidden><h2>One last stage</h2><p id="wt">Nothing past here is fair. Expect loud monsters, flashing colours, pop-ups and jump scares.</p><button id="wy" class="go">Bring it</button><button id="wn" class="alt">Ride without jump scares</button></section>
+<section id="warn" class="sheet" hidden><h2>One last stage</h2><p id="wt">Every rule the black hole ate ended up in here. Expect loud monsters, flashing colours, pop-ups and jump scares.</p><button id="wy" class="go">Bring it</button><button id="wn" class="alt">Ride without jump scares</button></section>
 <section id="turn"><h2>Turn your phone upright</h2></section>
 <script type="module" src="game.js"></script>
 </body>

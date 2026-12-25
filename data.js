@@ -1,11 +1,26 @@
 // Zones, ships and missions. Colours are a 3x3 grade applied to the whole picture, so a zone costs no extra art.
 export const ZONES = [
-  { n: 'Ember Ring', r: 'Fire starves when no hand feeds it.', h: 'Let go of the controls for {n} beats.', q: [5, 8, 14], x: 'You know how to kill a campfire. Do that to your ship, for longer than feels safe.', p: [1, 0, 0, 0, 1, 0, 0, 0, 1] },
-  { n: 'Cold Quarter', r: 'Knock three times on a door with nothing behind it.', h: 'Try to open a black hole {n} times while the bar isn’t full.', q: [3, 3, 5], x: 'The cold is hard of hearing. Knock on nothing, once for every finger on a hand.', p: [.1, .15, .75, .25, .75, .2, .95, .25, .1], tip: 'Hammers drop on the beat' },
-  { n: 'Acid Works', r: 'Acid spares whoever walks the very edge.', h: 'Hug the side rail for {n} beats in total.', q: [5, 8, 14], x: 'The gutter is the only clean place in this town. Move in.', p: [.2, .6, .08, .78, .16, .04, .05, .09, .75], tip: 'The walls are moving' },
-  { n: 'Red Shift', r: 'Things running away look red. Let every light run.', h: 'Skip {n} lights in a row.', q: [12, 20, 30], x: 'Greed glows. Turn it down thirty times without a slip.', p: [1.1, .1, .1, 0, .35, .15, .12, .1, .75], tip: 'Doors slide as you reach them' },
-  { n: 'Event Horizon', r: 'Time stops at the horizon. Stop it three times.', h: 'Pause {n} times in this zone.', q: [3, 3, 5], x: 'A clock that stops five times isn’t broken. It’s an invitation.', p: [.85, .2, .2, .35, .5, .3, .9, .2, .6], tip: 'Everything at once' },
-  { n: 'Anything', r: 'The loneliest number here is the one counting you. Poke it.', h: 'Tap or click your score {n} times.', q: [7, 7, 7], p: [.55, .1, .45, .1, .8, .25, .75, .15, .4], tip: 'Good luck' },
+  { n: 'Ember Ring', r: 'Fire starves when no hand feeds it.', h: 'Let go of the controls for {n} beats.', q: [5, 8, 14], x: 'You know how to kill a campfire. Do that to your ship, for longer than feels safe.', p: [1, 0, 0, 0, 1, 0, 0, 0, 1], why: 'This district lost the rules of fire', odd: [['Heat haze', 10, 'drunk', .5], ['Flare-up', 8, 'surge', 16], ['Smoke break', 7, 'dark', .7], ['Ember rain', 8, 'light', 1]] },
+  { n: 'Cold Quarter', r: 'Knock three times on a door with nothing behind it.', h: 'Try to open a black hole {n} times while the bar isn’t full.', q: [3, 3, 5], x: 'The cold is hard of hearing. Knock on nothing, once for every finger on a hand.', p: [.1, .15, .75, .25, .75, .2, .95, .25, .1], tip: 'Hammers drop on the beat', why: 'This district lost the rules of ice', odd: [['Black ice', 8, 'steerK', .4], ['Frozen clock', 8, 'surge', -40], ['Hail', 6, 'hail', 1], ['Shivers', 8, 'bob', .8]] },
+  { n: 'Acid Works', r: 'Acid spares whoever walks the very edge.', h: 'Hug the side rail for {n} beats in total.', q: [5, 8, 14], x: 'The gutter is the only clean place in this town. Move in.', p: [.2, .6, .08, .78, .16, .04, .05, .09, .75], tip: 'The walls are moving', why: 'This district lost the rules of solid things', odd: [['Melted road', 10, 'drunk', .9], ['Shrinking fumes', 12, 'size', .5], ['Toxic disco', 10, 'disco', 1], ['Sticky walls', 8, 'homing', .7], ['Bubbles', 8, 'boulders', 1]] },
+  { n: 'Red Shift', r: 'Things running away look red. Let every light run.', h: 'Skip {n} lights in a row.', q: [12, 20, 30], x: 'Greed glows. Turn it down thirty times without a slip.', p: [1.1, .1, .1, 0, .35, .15, .12, .1, .75], tip: 'Doors slide as you reach them', why: 'This district lost the rules of speed', odd: [['Runaway road', 8, 'surge', 28], ['Shy walls', 10, 'homing', -1.4], ['Tail wind', 8, 'steerK', 2.4], ['Stretched light', 10, 'fish', .7]] },
+  { n: 'Event Horizon', r: 'Time stops at the horizon. Stop it three times.', h: 'Pause {n} times in this zone.', q: [3, 3, 5], x: 'A clock that stops five times isn’t broken. It’s an invitation.', p: [.85, .2, .2, .35, .5, .3, .9, .2, .6], tip: 'Everything at once', why: 'This district lost time and gravity', odd: [['Upside down', 8, 'roll', Math.PI], ['Left is right', 6, 'rev', 1], ['Mirror hour', 8, 'mirror', 1], ['Every you at once', 10, 'crowd', 1], ['Slow light', 8, 'surge', -50]] },
+  { n: 'Anything', r: 'The loneliest number here is the one counting you. Poke it.', h: 'Tap or click your score {n} times.', q: [7, 7, 7], p: [.55, .1, .45, .1, .8, .25, .75, .15, .4], tip: 'Good luck', why: 'Every rule it ate ended up here' },
+];
+// The intro, one line per shot: [caption, seconds]. The matching camera moves are in story() in game.js.
+export const STORY = [
+  ['In the year 9999, the city ran out of space.', 3],
+  ['So they rolled it up. Like a burrito.', 3.2],
+  ['Then somebody dropped a black hole in it.', 3.2],
+  ['It ate the city’s rules. Every district lost a different one.', 3.4],
+  ['Now gravity takes days off, and walls fall out of the sky.', 3.4],
+  ['The mayor tried to fix it. He’s a giant ring now. We call him the Warden.', 3.6],
+  ['And you? You deliver pizza.', 3],
+  ['A new address every day. It’s always behind the black hole.', 3.6],
+  ['Luckily, your pizza cutter also cuts roads.', 3.4],
+  ['Time broke too, so yesterday’s you is still on the road. Dodge yourself.', 3.4],
+  ['The pizza is getting cold.', 2.6],
+  ['', 2.6],
 ];
 // Slab War is finished but locked. To release it: set this to true, add 'war.js' and 'net.js' to FILES in sw.js,
 // and add wss://0.peerjs.com to connect-src in index.html.
@@ -17,8 +32,8 @@ export const MODES = [
   { n: 'Hard', d: 'Fast, packed, no hints. Score x2', bpm: 24, dense: 1.35, fill: 1.12, door: 0, sway: 2.6, gap: 0, ghosts: 3, boss: 4, shot: 1, hull: 0, cut: 1, pts: 2, light: 1.5 },
 ];
 export const SHIPS = [
-  { n: 'Needle', d: 'Balanced. Three hull, no surprises.', c: 0, s: {}, hull: 3, steer: 1, cut: 8, hole: 20 },
-  { n: 'Anvil', d: 'Five hull, but it steers like a truck.', c: 250, s: { w: 1.28, h: 1.35, l: .9, wing: .55, trim: [.5, .4, .1, 0], body: [.09, .085, .075, 0] }, hull: 5, steer: .72, cut: 8, hole: 20 },
+  { n: 'Needle', d: 'Balanced. Three lives, no surprises.', c: 0, s: {}, hull: 3, steer: 1, cut: 8, hole: 20 },
+  { n: 'Anvil', d: 'Five lives, but it steers like a truck.', c: 250, s: { w: 1.28, h: 1.35, l: .9, wing: .55, trim: [.5, .4, .1, 0], body: [.09, .085, .075, 0] }, hull: 5, steer: .72, cut: 8, hole: 20 },
   { n: 'Razor', d: 'Cuts recharge twice as fast. Two lives.', c: 600, s: { w: .8, l: 1.15, wing: 1.55, sweep: 1.0, trim: [.6, .03, .05, 0], body: [.03, .03, .035, 0] }, hull: 2, steer: 1.1, cut: 4, hole: 20 },
   { n: 'Maw', d: 'Black hole charges on 12 lights, not 20.', c: 1100, s: { w: 1.12, l: .95, wing: 1.15, sweep: -1.5, trim: [.25, .08, .6, 0], body: [.05, .035, .075, 0] }, hull: 3, steer: 1, cut: 8, hole: 12 },
   { n: 'Phantom', d: 'Near misses pay triple and give you light.', c: 1800, s: { w: .72, h: .8, l: 1.36, wing: 1.25, sweep: .7, trim: [.05, .5, .6, 0], body: [.16, .17, .19, 0] }, hull: 3, steer: 1.25, cut: 8, hole: 20, near: 3 },

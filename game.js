@@ -1,7 +1,9 @@
 import * as T from './gl.js';
 import * as X from './shaders.js';
 import * as M from './music.js';
-import { MULTIPLAYER, ZONES, MODES, SHIPS, MISSIONS, WHY } from './data.js';
+import { daily, dayName } from './daily.js';
+import { card, rank } from './card.js';
+import { MULTIPLAYER, STORY, ZONES, MODES, SHIPS, MISSIONS, WHY } from './data.js';
 import { director } from './chaos.js';
 
 /* Sever
@@ -9,7 +11,13 @@ import { director } from './chaos.js';
 const U = 22, C = U * 4, LOOP = 32, REC = 8, CITY = 360;
 const $ = i => document.getElementById(i), rnd = Math.random, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, k) => a + (b - a) * k;
 const ease = k => k * k * (3 - 2 * k), LANE = i => -5.8 + i * 2.9;
-const save = (() => { let d = { best: 0, echo: null, mute: false, cutOk: 0, holeOk: 0, light: 0, own: [0], ship: 0, reach: 0, count: {}, done: [], day: '', dayBest: 0, quiet: false, track: 0, scare: null, tut: 0, mode: 0, clear: {}, pre: 0, found: [], aid: [0, 0], fails: {}, still: false, hard: false, sens: 1, gfx: 0 }; try { Object.assign(d, JSON.parse(localStorage.sever3 || '{}')); for (const k of ['sever2', 'sever', 'peekabruh', 'thumbra']) localStorage.removeItem(k); } catch (e) {} return d; })();
+// a save that was edited or damaged must never stop the game from opening
+const FRESH = {}, tidy = d => {
+  for (const k in FRESH) if (FRESH[k] !== null && (typeof d[k] !== typeof FRESH[k] || Array.isArray(d[k]) !== Array.isArray(FRESH[k]) || d[k] === null || typeof d[k] === 'number' && !Number.isFinite(d[k]))) d[k] = structuredClone(FRESH[k]);
+  d.reach = clamp(d.reach | 0, 0, 5); d.mode = clamp(d.mode | 0, 0, 2); d.gfx = clamp(d.gfx | 0, 0, 2); d.track = clamp(d.track | 0, 0, 8); d.light = Math.max(0, d.light); d.sens = clamp(d.sens, .5, 2); d.own = d.own.filter(i => SHIPS[i]); if (!d.own.includes(0)) d.own.push(0); if (!SHIPS[d.ship]) d.ship = 0;
+  if (d.echo && !(Array.isArray(d.echo) && d.echo.length === LOOP * REC && d.echo.every(Number.isFinite))) d.echo = null; if (d.dm && !(d.dm.c && Array.isArray(d.dm.done))) d.dm = null;
+};
+const save = (() => { let d = { best: 0, echo: null, mute: false, cutOk: 0, holeOk: 0, light: 0, own: [0], ship: 0, reach: 0, count: {}, done: [], day: '', dayBest: 0, quiet: false, track: 0, scare: null, tut: 0, mode: 0, clear: {}, pre: 0, found: [], story: 0, aid: [0, 0], dm: null, won: '', streak: 0, fails: {}, still: false, hard: false, sens: 1, gfx: 0 }; Object.assign(FRESH, structuredClone(d)); try { Object.assign(d, JSON.parse(localStorage.sever4 || '{}')); tidy(d); for (const k of ['sever3', 'sever2', 'sever', 'peekabruh', 'thumbra']) localStorage.removeItem(k); } catch (e) {} return d; })();
 // Text starts large and steps down only until the screen's content fits, so every phone gets the biggest type it can hold.
 const squash = s => {
   if (s.hidden) return; let z = 1.35; const set = () => { s.style.zoom = z; s.style.setProperty('--z', z); }; set();
@@ -18,7 +26,7 @@ const squash = s => {
 };
 const boxes = [...document.querySelectorAll('section:not(#turn),#tut')], squashAll = () => boxes.forEach(squash);
 { const seen = new MutationObserver(l => new Set(l.map(m => (m.target.nodeType === 1 ? m.target : m.target.parentElement)?.closest('section,#tut'))).forEach(s => s && squash(s))); boxes.forEach(s => seen.observe(s, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] })); document.fonts?.ready.then(squashAll); addEventListener('resize', squashAll); addEventListener('orientationchange', () => setTimeout(squashAll, 300)); }
-const store = () => { try { localStorage.sever3 = JSON.stringify(save); } catch (e) {} };
+const store = () => { try { localStorage.sever4 = JSON.stringify(save); } catch (e) {} };
 // Haptics. A phone plays one pattern at a time and a new one cancels the last, so small ticks (`soft`) wait for big hits to finish.
 let buzzEnd = 0;
 const buzz = (p, soft) => {
@@ -32,16 +40,18 @@ let G, mode = 'title';
 let gs0 = 1; const gr = () => { gs0 = gs0 + 0x6D2B79F5 | 0; let t = Math.imul(gs0 ^ gs0 >>> 15, 1 | gs0); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 function reset(auto, zone = 0, seed = 0) {
   const ship = SHIPS[save.ship], md = auto || seed ? 1 : save.mode; gs0 = seed || (rnd() * 1e9 | 0);
-  G?.c?.stop(); M.sfx.hush(0); G = { auto, war: null, md, mo: MODES[md], hardW: 0, pre: 0, preAt: 0, tut: null, steerK: 1, homing: 0, fps: 0, bob: 0, wrong: 0, hush: 0, q: {}, hits: [], idle: 0, roll: 0, rev: 0, size: 1, surge: 0, eye: 0, look: 5, trk: 8, c: null, zone, zb: 0, ship, max: ship.hull + MODES[md].hull, daily: !!seed, boss: null, chain: 0, near: 0, holes: 0, ncut: 0, lights: 0, wardens: 0, fed: 0, clean: 0, cleanBest: 0, chainBest: 1, b: 0, bpm: 126, ts: 1, D: 0, x: 0, tx: 0, vx: 0, y: 0, score: 0, hull: ship.hull + MODES[md].hull, inv: 0, cuts: 3, orbs: 0, sev: 0, crushed: 0, killed: 0,
+  G?.c?.stop(); M.sfx.hush(0); G = { auto, war: null, fin: null, won: 0, dl: null, odd: 0, md, mo: MODES[md], hardW: 0, pre: 0, preAt: 0, tut: null, steerK: 1, homing: 0, fps: 0, bob: 0, wrong: 0, hush: 0, q: {}, hits: [], idle: 0, roll: 0, rev: 0, size: 1, surge: 0, eye: 0, look: 5, trk: 8, c: null, zone, zb: 0, ship, max: ship.hull + MODES[md].hull, daily: !!seed, boss: null, chain: 0, near: 0, holes: 0, ncut: 0, lights: 0, wardens: 0, fed: 0, clean: 0, cleanBest: 0, chainBest: 1, b: 0, bpm: 126, ts: 1, D: 0, x: 0, tx: 0, vx: 0, y: 0, score: 0, hull: ship.hull + MODES[md].hull, inv: 0, cuts: 3, orbs: 0, sev: 0, crushed: 0, killed: 0,
     haz: [], coins: [], gaps: [], ech: [], rec: new Float32Array(LOOP * REC), ri: -1, loop: 0, gen: 0, lane: 2, lastGap: 0,
     cut: null, cityOff: 0, cityCut: null, hole: null, shake: 0, kickCam: 0, flash: 0, hit: 0, wave: 0, dead: 0, t: 0, slow: false };
   if (!auto && save.echo) G.ech.push({ rec: save.echo, i: 0, born: 4, soft: 1 });
 }
-const tempo = () => { const t = (G.b - G.zb) / 32; return (G.war ? 126 + Math.min(50, G.b / 5) : G.zone === 5 ? 126 + Math.min(46, Math.max(0, t) * 4) : Math.min(176, 116 + G.zone * 6 + G.mo.bpm + clamp(t, 0, 3) * 3)) + G.surge; }; // the last stage starts calm and climbs for minutes
+// Easy is one long slope: 0 at the first beat of the first zone, 1 at the last Warden, with no jump between zones
+const climb = (b = G.b) => clamp((G.zone + clamp((b - G.zb) / 64, 0, 1)) / 5, 0, 1);
+const tempo = () => { const t = (G.b - G.zb) / 32; return (G.war ? 126 + Math.min(50, G.b / 5) : G.zone === 5 ? 126 + Math.min(46, Math.max(0, t) * 4) : G.md === 0 ? 106 + climb() * 44 : Math.min(176, 116 + G.zone * 6 + G.mo.bpm + clamp(t, 0, 3) * 3)) + G.surge; }; // the last stage starts calm and climbs for minutes
 const rel = d => { const c = G.cut; let r = d - G.D; if (c && d >= c.d1) r -= C * ease(c.p); return r; };
 
 function genBar() {
-  const rnd = gr, n = G.gen / 4, zq = G.pre ? 0 : (G.gen - G.zb) / 32, Z = G.pre ? 1 : G.zone === 5 ? clamp(zq * 1.1 | 0, 0, 4) : G.zone, o5 = G.zone === 5, mo = o5 ? MODES[1] : G.mo, L = Z + Math.max(0, zq) * (o5 ? .25 : 1) + (o5 ? 0 : G.md - 1) * .6, quiet = !G.war && zq > 1.85 && !(G.boss && G.boss.dead), at = b => (G.gen + b) * U;
+  const rnd = gr, n = G.gen / 4, zq = G.pre ? 0 : (G.gen - G.zb) / 32, Z = G.pre ? 1 : G.zone === 5 ? clamp(zq * 1.1 | 0, 0, 4) : G.zone, o5 = G.zone === 5, slope = !o5 && !G.war && G.md === 0 ? climb(G.gen) : -1, mo = o5 ? MODES[1] : slope < 0 ? G.mo : { ...G.mo, fill: .55 + slope * .35, dense: .1 + slope * .9, door: rnd() < (slope - .35) * 1.4 ? 0 : 1, gap: slope < .15 ? 2 : slope < .6 ? 1 : 0 }, tricky = slope < 0 ? .5 : .15 + slope * .4, L = Z + Math.max(0, zq) * (o5 ? .25 : 1) + (o5 ? 0 : G.md - 1) * .6, quiet = !G.war && zq > 1.85 && !(G.boss && G.boss.dead), at = b => (G.gen + b) * U;
   const block = (b, i, o) => G.haz.push({ k: 'b', d: at(b), x: LANE(i), w: 2.5, h: 2.6 + rnd() * 2.6, z: 1.6, s: rnd(), ...o });
   const walk = m => { G.lane = clamp(G.lane + (rnd() * (2 * m + 1) | 0) - m, 0, 4); return G.lane; };
   // lights come in shapes. Each one starts and ends on the safe lane, so following it never leads into a wall; none repeats twice running
@@ -65,12 +75,12 @@ function genBar() {
     case 3: for (let i = 0; i < 12; i++) lit(i / 3.1, side * (-5.8 + (i >> 1) * 2.3)); break;                               // staircase across the road
     case 4: for (let r = 0; r < 3; r++) for (const [k, o] of [[0, 0], [.18, -1.4], [.18, 1.4], [.36, 0]]) lit(.3 + r * 1.25 + k, side * (r - 1) * 4 + o); break; // three diamonds
   } };
-  const calm = G.auto ? 1 : 2; if (G.menu || G.tut) { G.gen += 4; return; }
+  const calm = G.auto ? 1 : 2; if (G.menu || G.tut || G.fin) { G.gen += 4; return; }
   if (quiet) figure();
   else if (n < calm) figure();
   else if (n - G.lastGap >= (L > 2 ? 2 : 3) + mo.gap && n >= calm + 1 && (n - G.lastGap >= 5 + mo.gap || rnd() < .55)) { G.lastGap = n; G.gaps.push({ a: at(1), b: at(2.5) }); }
   else {
-    const r = rnd(), dense = L > .9 && rnd() < Math.min(.85, (.2 + L * .12) * mo.dense), mv = Z >= 2 && rnd() < .5, slide = Z >= 3 && rnd() < .55; let prev = G.lane;
+    const r = rnd(), dense = L > .9 && rnd() < Math.min(.85, (.2 + L * .12) * mo.dense), mv = Z >= 2 && rnd() < tricky, slide = Z >= 3 && rnd() < tricky + .05; let prev = G.lane;
     for (let b = 0; b < 4; b += dense ? 1 : 2) {
       const s = walk(dense ? 1 : 2);
       if (r < .42) { for (let i = 0; i < 5; i++) if (i !== s && rnd() < .72 * mo.fill) block(b, i, mv ? { mv: 1, w: 2.2, ph: rnd() < .5 ? 1 : -1 } : {}); }       // pillars; from the third zone some of them move
@@ -112,20 +122,20 @@ function wound() {                      // the Warden loses a third of its ring 
   if (w.hp > 0) { if (!G.auto) flashMsg(w.hp + (w.hp > 1 ? ' cuts' : ' cut') + ' to go', 1); return; }
   w.dead = 1; G.wardens++; if (G.tut) { G.flash = .7; G.wave = 1; M.sfx.nova(); burst(0, 8, w.r, 110, 70, HOT, 1, 1.2); return; } if (!G.daily && G.zone < 5) { const c = save.clear[G.zone] ||= []; if (!c.includes(G.md)) c.push(G.md); if (G.md === 2) G.hardW++; } add2(5000); G.lights += 40; G.hull = G.max; G.flash = 1; G.wave = 1; G.shake = 2.4; burst(0, 8, w.r, 110, 70, HOT, 1, 1.2);
   if (!G.auto) { M.sfx.nova(); buzz([60, 40, 60, 40, 240]); }
-  advance('Warden down');
+  if (G.daily) return finale(); advance('Warden down');
 }
 function advance(how) {
-  const was = G.zone, z = G.zone = Math.min(5, G.zone + 1); G.zb = Math.ceil(G.b / 4) * 4; G.q = {}; G.idle = 0; if (z === 5 && was < 5) { G.pre = 1; G.preAt = Math.floor(G.b); } if (!G.auto) { if (!G.daily) save.reach = Math.max(save.reach, G.zone); store(); flashMsg(how + '\n' + (G.pre ? '???' : ZONES[z].n), 2.4); if (z === 5 && save.scare === null) { store(); return warn(); } if (ZONES[z].tip && z < 5) setTimeout(() => toast(ZONES[z].tip), 2600); }
+  G.c?.stop(); G.c = null; const was = G.zone, z = G.zone = Math.min(5, G.zone + 1); G.zb = Math.ceil(G.b / 4) * 4; G.q = {}; G.idle = 0; if (z === 5 && was < 5) { G.pre = 1; G.preAt = Math.floor(G.b); } if (!G.auto) { if (!G.daily) save.reach = Math.max(save.reach, G.zone); store(); flashMsg(how + '\n' + (G.pre ? '???' : ZONES[z].n), 2.4); if (z === 5 && save.scare === null) { store(); return warn(); } { const g = G, tell = (s, t) => s && setTimeout(() => { if (G === g && !g.dead) toast(s); }, t); tell(ZONES[z].why, 2600); if (z < 5) tell(ZONES[z].tip, 5800); } }
 }
 function warden(db) {
-  const w = G.boss; if (!w) { if (!G.menu && !G.tut && !G.war && !G.pre && G.b - G.zb >= 64) { G.boss = { hp: G.zone === 5 ? 3 : G.mo.boss, full: G.zone === 5 ? 3 : G.mo.boss, r: 330, t: 0, shot: 0, a: 0 }; if (!G.auto) { M.sfx.hunt(); buzz([90, 60, 90, 60, 260]); flashMsg('Warden', 1.6); } } return; }
+  const w = G.boss; if (!w) { if (!G.menu && !G.tut && !G.war && !G.pre && G.b - G.zb >= 64) { G.boss = { hp: G.dl ? G.dl.hp : G.zone === 5 ? 3 : G.mo.boss, full: G.dl ? G.dl.hp : G.zone === 5 ? 3 : G.mo.boss, r: 330, t: 0, shot: 0, a: 0 }; if (!G.auto) { M.sfx.hunt(); buzz([90, 60, 90, 60, 260]); flashMsg('Warden', 1.6); } } return; }
   if (w.dead) { w.dead += db; w.r += db * 40; if (w.dead > 9) G.boss = null; return; }
   w.t += db; w.a += db * (w.stun ? 2.4 : .55); w.hurt = Math.max(0, (w.hurt || 0) - db); if (w.stun) { w.stun = Math.max(0, w.stun - db); if (!w.stun) w.t = 0; }
   const dive = !w.stun && w.t % 8 > 3.2, want = w.stun ? U * 11 : dive ? U * 3 : U * 6.6; w.r += (want - w.r) * Math.min(1, db * (dive ? 1.6 : 1.1)); w.y = lerp(w.y || 14, dive ? 7.5 : 11, Math.min(1, db));
   const s = Math.floor(w.t / (G.zone === 5 ? 2 : Math.max(1, G.mo.shot - (G.zone > 2)))); if (!w.stun && w.t > 3 && s !== w.shot) { w.shot = s; const n = G.md === 0 && G.zone < 5 ? 1 : 1 + (G.zone > 0 && s % 2) + (G.zone > 3 && G.md > 1); for (let i = 0; i < n; i++) G.haz.push({ k: 'm', d: G.D + w.r, x: clamp(G.x + (i ? (i % 2 ? 4.4 : -4.4) : 0), -6.4, 6.4), w: 1.5, h: 1.6, z: .8, s: rnd(), y: 1, up: 6, v: .75, hot: 1 }); if (!G.auto) M.sfx.slam(0); }
 }
 function hurt(why) {
-  if (G.inv > 0 || G.dead) return; if (!G.auto) toast((G.tut ? 'Ouch, that was ' : '-1 life: ') + WHY[why][2]); if (G.tut) { G.tut.hit++; G.inv = 1.6; G.hit = 1; G.shake = .8; M.sfx.hit(); buzz(90); return; } G.hits.push(why); G.hull--; G.chain = 0; G.clean = -1; G.inv = 2.2; G.hit = 1; G.shake = 1.2; if (!G.auto) { M.sfx.hit(); buzz([170, 40, 70]); } burst(G.x, 1, 0, 16, 20, HOT, 1, .3);
+  if (G.inv > 0 || G.dead || film || G.fin) return; if (!G.auto) toast((G.tut ? 'Ouch, that was ' : '-1 life: ') + WHY[why][2]); if (G.tut) { G.tut.hit++; G.inv = 1.6; G.hit = 1; G.shake = .8; M.sfx.hit(); buzz(90); return; } G.hits.push(why); G.hull--; G.chain = 0; G.clean = -1; G.inv = 2.2; G.hit = 1; G.shake = 1.2; if (!G.auto) { M.sfx.hit(); buzz([170, 40, 70]); } burst(G.x, 1, 0, 16, 20, HOT, 1, .3);
   if (G.hull <= 0) { G.dead = .001; if (!G.auto) buzz([320, 50, 140, 50, 80, 50, 40]); G.c?.stop(); G.why = why; if (!G.auto) { msgT = 0; $('msg').className = ''; M.sfx.die(); } burst(G.x, 1, 0, 60, 34, HOT, 1, .5); burst(G.x, 1, 0, 30, 24, DARK, 0, .8); G.flash = 1; }
 }
 const lead = e => { if (e.war) return U * 1.5; const want = U * (2.3 + e.i * .85), k = clamp((G.b - e.born) / 3, 0, 1); return lerp(320, want, 1 - (1 - k) ** 3); };
@@ -148,11 +158,41 @@ function feel(db) {
   if (rdy && !f.rdy) buzz([18, 35, 18], 1); f.rdy = rdy; if (dive && !f.dive) buzz([35, 30, 35, 30, 35]); f.dive = dive; if (m > f.mul) buzz([14, 30, 14 + m * 8], 1); f.mul = m; const c = Math.floor(g.cuts + .001); if (c > f.cuts) buzz(20, 1); f.cuts = c;
   if (beat) { f.half = half; if (g.hole) buzz(18 + g.hole.t * 7, 1); else if (g.boss && !g.boss.dead && half % 2 === 0) buzz(24, 1); else if (g.hull === 1 && !g.tut && half % 4 === 0) buzz([26, 95, 26], 1); }
 }
+// Every zone lost a different rule, so each has its own surprises (ZONES[].odd). The daily has two that last all run
+function oddities(b) {
+  const g = G; if (g.fin) { finBeat(b); g.c?.run(b); return; }
+  if (g.dl) { if (!g.c) { g.c = chaos(); for (const [n, , k, v] of g.dl.twists) g.c.start(g.c.quirk([n, 1e9, k, v]), true); } g.c.run(b); return; }
+  const z = ZONES[g.zone], since = b - g.zb; if (!g.c) { g.c = chaos(); g.odd = g.zb + [18, 12, 8][g.md] + (rnd() * 6 | 0); } g.c.run(b);
+  if (b >= g.odd && since < 54 && !g.boss) { let q; do q = z.odd[rnd() * z.odd.length | 0]; while (q === g.lastOdd); g.lastOdd = q; g.c.start(g.c.quirk(q)); buzz(40); g.odd = b + q[1] + [12, 8, 4][g.md] + (rnd() * 8 | 0); }
+}
+// ---- clearing the daily: twenty beats of nonsense, a different kind each time ----
+const FIN = [
+  ['Pizza for everyone', { pizza: 1 }], ['Gravity handed in its notice', { spin: 1 }], ['The city is leaving', { slabs: 1 }], ['The black hole sneezed', { sneeze: 1 }], ['Turning reality off and on', { reboot: 1 }], ['Every you came to say thanks', { party: 1 }],
+];
+function finale() {
+  const g = G; g.c?.stop(); g.c = chaos(); g.fin = { b0: Math.floor(g.b), say: FIN[rnd() * FIN.length | 0], n: 0 }; for (const o of g.haz) o.leave = 1; g.gaps = []; g.ech = []; g.surge = 30; g.hull = Math.max(1, g.hull); g.inv = 0; g.lights += 100;
+  flashMsg('Pizza\ndelivered', 1.8); M.sfx.nova(); buzz([80, 40, 80, 40, 80, 40, 400]); burst(0, 8, 60, 120, 80, HOT, 1, 1.3);
+}
+function finBeat(b) {
+  const g = G, f = g.fin, k = b - f.b0, w = f.say[1], on = n => g.c.start(g.c.EV.find(e => e.n === n), true), slab = () => { if (!g.cityCut) { g.cityCut = { a: g.D + U * (1 + rnd() * 2), p: 0 }; g.wave = 1; g.shake = 1; M.sfx.cut(); } };
+  f.n = k; g.gaps = []; g.homing = 0; burst((rnd() - .5) * 14, 3 + rnd() * 10, 14 + rnd() * 50, 34, 34, rnd() < .5 ? HOT : ICE, 1, .8); buzz(k % 2 ? 60 : [30, 40, 90]);
+  if (k === 3) { flashMsg(f.say[0], 2.6); M.sfx.any('laugh', .7); } if (k === 2) on('Emoji weather'); if (k === 11) on('Emoji weather');
+  if (w.spin) g.roll += .8; if (w.slabs && k > 2) slab(); else if (k % 6 === 5) slab();
+  if (w.party && k === 4) { on('Disco'); g.c.start(g.c.EV.find(e => e.n === 'Family reunion'), true); M.sfx.any('roar2', .6); }
+  if (w.reboot) { if (k === 4) g.c.fake(['Reality not responding', '…', 'Turning it off and on again.']); if (k > 6 && k % 2) on(['1987', 'Negative', 'Mirror world', 'Lights out', 'Disco'][(k >> 1) % 5]); }
+  if (w.sneeze) { if (k === 4 || k === 10) { for (let r = 0; r < 3; r++) for (let i = 0; i < 5; i++) g.haz.push({ k: 'b', d: g.D + U * (3 + r * .7), x: LANE(i), w: 2.6, h: 5, z: 1.4, s: rnd() }); g.orbs = g.ship.hole; g.hole = null; hole(); } if (k === 9 || k === 15) { g.shake = 2.4; g.kickCam = 1; M.sfx.any('horn', .9); burst(0, HY, 58, 160, 95, HOT, 1, 1.4); } }
+  if (k === 17) { g.flash = 1; g.wave = 1; g.kickCam = 1; M.sfx.nova(); } if (k >= 20) g.won = 1;
+}
+const finShow = () => { const f = G.fin, t = G.t, n = f.say[1].pizza ? 60 : 22; for (let i = 0; i < n; i++) { const y = ((i * 7.3 - t * (7 + i % 4)) % 34 + 34) % 34; put(blocks, Math.sin(i * 7.1) * 11, y, -(8 + i * 5.3 % 80), t * 2 + i, t + i, i, 1.7, .28, 1.7, [.5, .33, .16], .5); } };
+const finCam = () => { // up through the middle of the tube, swinging side to side, and back down behind the ship
+  const k = clamp((G.b - G.fin.b0 - .5) / 18, 0, 1), h = Math.sin(k * Math.PI), a = Math.sin(k * Math.PI * 2); cam.fov += h * 12; cam.position.set(G.x * .8 + a * 11, 4.1 + h * 13, 9.6 + h * 7); cam.look(G.x * .8 * (1 - h) - a * 4, 4.6 + h * 5, -34);
+};
 let kick = 0, lastBeat = -1;
 export function update(dt) {
   const g = G; g.t += dt; if (g.auto) pilot(dt);
   if (g.war) { if (g.war.hold()) { while (g.gen * U < g.D + 420) genBar(); return; } g.war.tick(g); const z = Math.min(4, g.b / 40 | 0); if (z !== g.zone) { g.zone = z; g.zb = Math.ceil(g.b / 4) * 4; flashMsg(ZONES[z].n, 1.4); } if (g.dead) g.war.dead(g); }
   if (g.zone === 5 && !g.menu && !g.dead && !g.tut) { if (!g.c) g.c = chaos(); if ((g.pre || g.b - g.zb > 2) && Math.floor(g.b) !== g.cb) { g.cb = Math.floor(g.b); g.c.beat(g.cb); } }
+  if (!g.auto && !g.menu && !g.dead && !g.tut && !g.war && g.zone < 5) { const b = Math.floor(g.b); if (b !== g.cb) { g.cb = b; oddities(b); } }
   if (g.tut) tutor(); else if (!g.auto && !g.menu && !g.dead && !g.daily && !g.war) secrets();
   const wantSlow = g.tut && tutSlow() || !g.auto && !g.war && !save.cutOk && !g.dead && !g.cityCut && g.cuts >= 1 && !g.menu && !!ready() && ready().a - g.D < U * 1.7; g.slow = wantSlow;
   g.ts += ((g.dead ? Math.max(.12, 1 - g.dead * 1.1) : wantSlow ? .1 : 1) - g.ts) * Math.min(1, dt * 9);
@@ -163,7 +203,7 @@ export function update(dt) {
   // steering
   const ox = g.x; if (!g.dead) { g.x += (g.tx - g.x) * Math.min(1, dt * 17 * g.ship.steer * g.steerK); g.x = clamp(g.x, -6.9, 6.9); } g.vx = lerp(g.vx, (g.x - ox) / Math.max(dt, .001), Math.min(1, dt * 12));
   // remember this lap; turn finished laps into riders
-  const ri = (g.b * REC | 0); while (g.ri < ri) { g.ri++; if (g.ri > 0 && g.ri % (LOOP * REC) === 0 && !g.tut && !g.war) { g.loop++; g.clean = g.clean < 0 ? 0 : g.clean + 1; g.cleanBest = Math.max(g.cleanBest, g.clean); g.ech.push({ rec: Array.from(g.rec), i: 0, born: g.b, soft: 0 }); g.ech = g.ech.filter(e => !e.dead).slice(-(g.zone === 5 ? 3 : g.mo.ghosts)); g.ech.forEach((e, i) => { e.i = g.ech.length - 1 - i; e.soft = 0; }); if (!g.auto) { if (g.loop < 2 || !g.boss) { M.sfx.hunt(); buzz([60, 50, 140]); flashMsg('Your last lap\nis hunting you', 1.7); } if (g.hull < g.max) g.hull++; } } g.rec[g.ri % (LOOP * REC)] = Math.round(g.x * 100) / 100; }
+  const ri = (g.b * REC | 0); while (g.ri < ri) { g.ri++; if (g.ri > 0 && g.ri % (LOOP * REC) === 0 && !g.tut && !g.war && !film) { g.loop++; g.clean = g.clean < 0 ? 0 : g.clean + 1; g.cleanBest = Math.max(g.cleanBest, g.clean); g.ech.push({ rec: Array.from(g.rec), i: 0, born: g.b, soft: 0 }); g.ech = g.ech.filter(e => !e.dead).slice(-(g.zone === 5 ? 3 : g.mo.ghosts)); g.ech.forEach((e, i) => { e.i = g.ech.length - 1 - i; e.soft = 0; }); if (!g.auto) { if (g.loop < 2 || !g.boss) { M.sfx.hunt(); buzz([60, 50, 140]); flashMsg('Your last lap\nis hunting you', 1.7); } if (g.hull < g.max) g.hull++; } } g.rec[g.ri % (LOOP * REC)] = Math.round(g.x * 100) / 100; }
   for (const e of g.ech) if (!e.dead && g.b > e.born + 4 && !e.soft && (!g.boss || g.tut) && !g.menu) { const s = Math.floor(g.b / 2 + e.i * .5); if (s !== e.last) { if (e.last !== undefined) { const d = g.D + lead(e); if (!g.gaps.some(q => d > q.a - 4 && d < q.b + 4)) g.haz.push({ k: 'm', d, x: ex(e), w: 1.5, h: 1.6, z: .8, s: rnd(), y: 1 }); } e.last = s; } }
   // the cut slams shut
   if (g.cut) { g.cut.p += dt / .17; if (g.cut.p >= 1) { const e = g.cut.d1; g.cut = null; for (const l of [g.haz, g.coins]) for (const o of l) if (o.d >= e) o.d -= C; for (const q of g.gaps) { if (q.a >= e) q.a -= C; if (q.b >= e) q.b -= C; } g.gen -= 4; g.lastGap -= 1; g.shake = 1.5; g.flash = Math.max(g.flash, .16); burst(-7, .3, U, 14, 26, HOT, 1, .3); burst(7, .3, U, 14, 26, HOT, 1, .3); } }
@@ -243,10 +283,10 @@ let W, H, scale = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.device
 const pm = (f, un) => new T.Material(X.quadV, f, un, { depthTest: false, depthWrite: false, side: T.DoubleSide });
 const bright = pm(X.brightF, { a: { value: null }, px: { value: new T.Vector2() } }), blur = pm(X.blurF, { a: { value: null }, px: { value: new T.Vector2() } });
 const comp = pm(X.compF, { a: { value: null }, b1: { value: null }, b2: { value: null }, uAsp: { value: 1 }, uCh: { value: 0 }, uSp: { value: 0 }, uFl: { value: 0 }, uT: u.uT, uDark: { value: 0 }, uWave: { value: 0 }, uL: { value: new T.Vector4() }, uFx: { value: new T.Vector4() }, uFy: { value: new T.Vector4() }, uP0: { value: new T.Vector3(1, 0, 0) }, uP1: { value: new T.Vector3(0, 1, 0) }, uP2: { value: new T.Vector3(0, 0, 1) } });
-function fit() { W = innerWidth; H = innerHeight; const d = Math.min(devicePixelRatio || 1, save.gfx === 2 ? 2 : 1.45, Math.sqrt((save.gfx === 2 ? 5e6 : 1.9e6) / (innerWidth * innerHeight))) * (save.gfx === 1 ? .6 : save.gfx === 2 ? 1 : scale), w = Math.round(W * d), h = Math.round(H * d); cv.width = w; cv.height = h; [rt, a1, a2, b1, b2].forEach(t => t && gl.free(t)); const mk = (k, s) => gl.target(Math.max(2, w / k | 0), Math.max(2, h / k | 0), k === 1, s); rt = mk(1, 2); a1 = mk(4); a2 = mk(4); b1 = mk(12); b2 = mk(12); cam.aspect = W / H; comp.uniforms.uAsp.value = W / H; }
+function fit(fw, fh) { W = fw || innerWidth; H = fh || innerHeight; const d = fw ? 1 : Math.min(devicePixelRatio || 1, save.gfx === 2 ? 2 : 1.45, Math.sqrt((save.gfx === 2 ? 5e6 : 1.9e6) / (innerWidth * innerHeight))) * (save.gfx === 1 ? .6 : save.gfx === 2 ? 1 : scale), w = Math.round(W * d), h = Math.round(H * d); cv.width = w; cv.height = h; [rt, a1, a2, b1, b2].forEach(t => t && gl.free(t)); const mk = (k, s) => gl.target(Math.max(2, w / k | 0), Math.max(2, h / k | 0), k === 1, s); rt = mk(1, 2); a1 = mk(4); a2 = mk(4); b1 = mk(12); b2 = mk(12); cam.aspect = W / H; comp.uniforms.uAsp.value = W / H; }
 const pass = (m, src, dst, x, y) => { if (m !== comp) { m.uniforms.a.value = src; m.uniforms.px.value.set(x, y); } gl.pass(m, dst, cv.width, cv.height); };
 
-let tilt = 0, bay = 0, sheet = '', pick = save.reach;
+const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches ? .25 : 1; let pose = null, film = null, tilt = 0, bay = 0, sheet = '', pick = save.reach;
 let sz = 1; const FX = new T.Vector4(), FY = new T.Vector4(), NOFX = new T.Vector4();
 function draw() {
   const g = G, t = g.t; u.uT.value = t; u.uKick.value = kick; u.uPulse.value = (g.b % 1) * 170; u.uDist.value = g.D % (U * 320); u.uTrav.value = (g.D + g.cityOff) % CITY; u.uPx.value = g.x;
@@ -256,6 +296,7 @@ function draw() {
   const gs = g.gaps.map(q => [rel(q.a), rel(q.b)]).filter(q => q[0] < 400); for (let i = 0; i < 6; i++) gs[i] ? u.uGap.value[i].set(...gs[i]) : u.uGap.value[i].set(1e5, 1e5);
   for (const m of [blocks, spikes, coins, chips, flow, slabs]) m.count = 0;
   for (const q of gs) for (const [z, s] of [[q[0], .4], [q[1], -.4]]) put(slabs, 0, -1.55, -(z - s), 0, 0, 0, 16.4, 3, .8, HOT, .5);
+  if (film) film.tick(); if (g.fin && mode === 'play') finShow();
   const hs = g.haz; for (let i = hs.length; i--;) { const o = hs[i]; let z = rel(o.d); if (z > 330) continue; let x = o.x, y = o.lift || 0, k = 1, r = 0; if (o.ham) { const f = clamp((z / U - 1.05) / 1.1, 0, 1); y = 34 * f * f; }
     if (o.suck) { const q = Math.min(1, o.suck), e = q * q, a = q * 7; k = 1 - e * .92; const bx = lerp(x, 0, e), by = lerp(y + o.h / 2, HY, e), rr = Math.sin(q * Math.PI) * 9; x = bx + Math.cos(a) * rr; y = by + Math.sin(a) * rr - o.h * k / 2; z = lerp(z, HR, e); r = a; }
     if (o.k === 'm') { const p = 1 + kick * .28; put(spikes, x, 1.05 + y + (o.up || 0), -z, t * 2 + o.s * 6, t * 1.4, r, .72 * p * k, .72 * p * k, .72 * p * k, o.hot ? HOT : ICE); }
@@ -274,18 +315,19 @@ function draw() {
   ghosts.forEach((o, i) => { const e = g.ech[i], ok = e && !e.dead && g.b > e.born; o.m.visible = o.t.visible = !!ok; if (!ok) return; const L = lead(e), x = ex(e), x2 = ex(e, .12); o.m.position.set(x, .5, -L); o.m.rotation.z = clamp((x2 - x) * .5, -.7, .7); o.m.scale.setScalar(1.05); const a = o.t.geo.a.position; for (let k = 0; k < TN; k++) { const off = k * .055, z = -(L - 2.2 - off * U), q = ex(e, off); a.setXYZ(k * 2, q, .05, z); a.setXYZ(k * 2 + 1, q, 1.2, z); } a.dirty = true; o.t.mat.uniforms.uF.value = clamp((g.b - e.born) / 3, 0, 1); });
   seam.visible = !!cc && cc.p < 2 && g.wave > 0; if (cc) { seam.position.z = -(cc.a - g.D); seam.mat.uniforms.uA.value = g.wave; }
   // camera
-  const tall = clamp(1.2 - cam.aspect, 0, .8), sh = g.shake * .28, n = k => Math.sin(t * 47 * k) * sh, dq = Math.min(1, g.dead * .7);
+  const tall = clamp(1.2 - cam.aspect, 0, .8), sh = g.shake * .28 * CALM, n = k => Math.sin(t * 47 * k) * sh, dq = Math.min(1, g.dead * .7);
   cam.fov = 62 + tall * 16 + g.kickCam * 15 + kick * .8 - (g.slow ? 5 : 0);
   // the camera trails the ship, but never by more than the screen is wide enough to show
   const room = Math.max(.15, (Math.tan(cam.fov * Math.PI / 360) * cam.aspect * (7.6 - g.kickCam * 1.6) - 2.15) * .72), lag = clamp(g.x * .2, -room, room); cam.position.set(g.x - lag + n(1.1), 4.1 + n(1.37) + dq * 3 + (mode === 'title' ? -.4 + Math.sin(t * .3) * .6 : 0), 9.6 - g.kickCam * 1.6 + dq * 4 + (mode === 'title' ? 1.5 : 0));
-  if (mode === 'title') cam.position.x += Math.sin(t * .23) * 3.4; { const p = ZONES[mode === 'title' ? (pick === 5 ? (t / 3 | 0) % 6 : pick) : g.zone === 5 ? g.look : g.zone].p; for (let i = 0; i < 3; i++) { const q = comp.uniforms['uP' + i].value; q.x += (p[i * 3] - q.x) * .06; q.y += (p[i * 3 + 1] - q.y) * .06; q.z += (p[i * 3 + 2] - q.z) * .06; } }
+  if (mode === 'title') cam.position.x += Math.sin(t * .23) * 3.4; { const p = ZONES[mode === 'title' ? (pick === 5 ? (t / 3 | 0) % 6 : pick) : g.zone === 5 || g.dl ? g.look : g.zone].p; for (let i = 0; i < 3; i++) { const q = comp.uniforms['uP' + i].value; q.x += (p[i * 3] - q.x) * .06; q.y += (p[i * 3 + 1] - q.y) * .06; q.z += (p[i * 3 + 2] - q.z) * .06; } }
   bay += ((sheet === 'hangar' ? 1 : 0) - bay) * .12; if (bay > .002) { const a = t * .35, c = cam.position; c.x = lerp(c.x, g.x + Math.sin(a) * 6 + 2, bay); c.y = lerp(c.y, 3.1, bay); c.z = lerp(c.z, 8.6, bay); cam.fov = lerp(cam.fov, 46, bay); }
   tilt += ((g.roll || 0) - tilt) * .07; { const a = -g.vx * .0032 + n(.8) * .06 + tilt; cam.up.set(Math.sin(a), Math.cos(a), 0); }
   u.uEye.value += ((mode === 'title' ? 0 : g.eye) - u.uEye.value) * .06; { const q = comp.uniforms.uFx.value, w = mode === 'title' ? NOFX : FX; q.x = w.x; q.w = w.w; q.y += (w.y - q.y) * .08; q.z += (w.z - q.z) * .05; const e = comp.uniforms.uFy.value, f = mode === 'title' ? NOFX : FY; e.x += (f.x - e.x) * .06; e.y += (f.y - e.y) * .05; e.z += (f.z - e.z) * .05; e.w = f.w; }
   if (g.bob) cam.position.y += Math.abs(Math.sin(g.b * Math.PI)) * 1.5 * g.bob; cam.look(lerp(g.x - lag - clamp(g.x * .25, -room * 1.25, room * 1.25), g.x, bay), lerp(4.6 + tall * 1.2 - (mode === 'title' ? 5.5 * tall : 0), -.9, bay), lerp(-30, 0, bay));
+  if (film) film.shoot(); if (g.fin && mode === 'play') finCam(); if (pose) pose();
   // screen-space lens for your own black hole
   const uL = comp.uniforms.uL.value; if (ho) { const [lx, ly] = cam.project(0, HY, -HR); uL.set(lx * .5 + .5, ly * .5 + .5, .072 * ho.s, 0); } else uL.z = 0;
-  const c = comp.uniforms; c.uCh.value = .012 + kick * .006 + g.kickCam * .07 + g.hit * .09; c.uSp.value = g.dead ? 0 : .035 + g.kickCam * .16 + (ho ? .04 : 0); c.uFl.value = g.flash * .8; c.uDark.value = g.dead ? Math.min(.75, g.dead * .8) : 0; c.uWave.value = g.wave;
+  const c = comp.uniforms; c.uCh.value = .012 + kick * .006 + g.kickCam * .07 + g.hit * .09; c.uSp.value = g.dead ? 0 : .035 + g.kickCam * .16 + (ho ? .04 : 0); c.uFl.value = g.flash * .8 * CALM; c.uDark.value = g.dead ? Math.min(.75, g.dead * .8) : 0; c.uWave.value = g.wave;
   for (const m of list) if (m.auto && !m.parent) m.update();
   gl.render(list, cam, rt);
   pass(bright, rt, a1, 1 / rt.w, 1 / rt.h); pass(blur, a1, a2, 1 / a1.w, 0); pass(blur, a2, a1, 0, 1 / a1.h); pass(blur, a1, b1, 2 / a1.w, 0); pass(blur, b1, b2, 0, 1 / b1.h); pass(blur, b2, b1, 1.6 / b1.w, 0); pass(blur, b1, b2, 0, 1.6 / b1.h);
@@ -294,7 +336,7 @@ function draw() {
 
 /* ================= screens and input ================= */
 let msgT = 0, held = '', toastT = 0; const nf = n => Math.floor(n).toLocaleString('en-IN'); function toast(s) { $('toast').textContent = s; $('toast').className = 'on'; toastT = 2.6; }
-function flashMsg(s, d) { $('msg').textContent = s; $('msg').className = 'on'; msgT = d; }
+function flashMsg(s, d) { if (film) return; $('msg').textContent = s; $('msg').className = 'on'; msgT = d; }
 let shown = -1, hudK = ''; function hud(dt) {
   if (msgT > 0 && (msgT -= dt) <= 0) $('msg').className = ''; if (toastT > 0 && (toastT -= dt) <= 0) $('toast').className = '';
   const want = mode !== 'play' ? '' : G.slow && !G.tut ? (pc ? 'Click to cut' : 'Flick up') : ''; if (want !== held) { held = want; if (want) flashMsg(want, 99); else if (msgT > 50) msgT = .01; }
@@ -303,6 +345,7 @@ let shown = -1, hudK = ''; function hud(dt) {
   $('hull').innerHTML = Array.from({ length: G.max }, (_, i) => `<i class="${i < G.hull ? '' : 'x'}"></i>`).join(''); $('mul').textContent = mul() > 1 ? 'x' + mul() : '';
   $('boss').hidden = !w; if (w) $('boss').lastElementChild.style.setProperty('--f', w / (G.war ? 3 : G.boss.full) * 100 + '%'); $('boss').firstElementChild.textContent = G.war ? G.war.label() : 'Warden';
   $('cuts').querySelectorAll('i').forEach((e, i) => e.style.setProperty('--f', clamp(G.cuts - i, 0, 1) * 100 + '%')); const full = G.orbs >= G.ship.hole; $('hole').className = full ? 'on' : ''; $('hole').firstElementChild.style.setProperty('--f', G.orbs / G.ship.hole * 100 + '%');
+  if (!G.war && !G.tut) day().jobs.forEach((m, i) => { if (!save.dm.done.includes(i) && !G.said.has(m.t) && jobN(m, true) >= m.n) { G.said.add(m.t); toast('Daily job done: ' + m.t); M.sfx.full(); } });
   if (!G.war) for (const m of active()) if (!G.said.has(m) && prog(m, true) >= m.n) { G.said.add(m); toast('Mission done: ' + m.t); M.sfx.full(); } }
 
 // missions: three at a time; progress is saved totals plus the current run
@@ -310,20 +353,26 @@ const active = () => MISSIONS.filter((_, i) => !save.done.includes(i)).slice(0, 
 const tally = () => ({ cuts: G.ncut, lights: G.lights, holes: G.holes, laps: G.loop, crushed: G.crushed, near: G.near, wardens: G.wardens, score: Math.floor(G.score), killed: G.killed, chain: G.chainBest, fed: G.fed, clean: G.cleanBest, daily: G.daily ? 1 : 0, zone: G.zone + 1, hard: G.hardW });
 const prog = (m, live) => { const now = live ? tally()[m.k] : 0; return m.one ? Math.max(live ? now : save.count['1' + m.k] || 0) : (save.count[m.k] || 0) + now; };
 
-const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+const today = dayName;
+// today's delivery and its three jobs. Progress starts over when the date changes
+const day = () => { if (save.dm?.day !== today()) { save.dm = { day: today(), c: {}, done: [] }; store(); } return daily(save.dm.day); };
+const jobN = (m, live) => { const c = save.dm.c, now = live ? tally()[m.k] || 0 : 0; return m.one ? Math.max(now, c['1' + m.k] || 0) : (c[m.k] || 0) + now; };
 let paused = false, isDaily = false;
-const show = id => { for (const i of ['title', 'over', 'hangar', 'missions', 'settings', 'warn', 'war']) $(i).hidden = i !== id; sheet = ['hangar', 'missions', 'settings', 'war'].includes(id) ? id : ''; };
-function go(daily) { if (daily !== undefined) isDaily = daily; const seed = isDaily ? today().split('-').reduce((a, b) => a * 419 + +b, 7) : 0;
-  save.ship = save.own.includes(save.ship) ? save.ship : 0; wear(save.ship); reset(false, isDaily ? 0 : pick, seed); G.said = new Set(); mode = 'play'; bits.length = 0; hudK = ''; stepI = 0; paused = false; M.sfx.reset(); show(''); document.activeElement?.blur(); keys(); if (G.zone === 5) { G.pre = save.pre ? 0 : 1; G.preAt = 0; } $('hud').hidden = false; $('msg').className = ''; msgT = 0; held = '';
-  if (save.cutOk) flashMsg(isDaily ? 'Daily run' : ZONES[G.zone].n + (G.zone < 5 ? '\n' + G.mo.n : ''), 1.5); }
+const show = id => { for (const i of ['title', 'over', 'hangar', 'missions', 'settings', 'warn', 'war', 'day', 'card']) $(i).hidden = i !== id; sheet = ['hangar', 'missions', 'settings', 'war', 'day', 'card'].includes(id) ? id : ''; };
+function go(daily) { if (daily !== undefined) isDaily = daily; const D = day(), seed = isDaily ? D.seed : 0;
+  save.ship = save.own.includes(save.ship) ? save.ship : 0; wear(save.ship); reset(false, isDaily ? D.zone : pick, seed); if (isDaily) { G.dl = D; G.look = D.look; G.hull = ++G.max; } G.said = new Set(); mode = 'play'; bits.length = 0; hudK = ''; stepI = 0; paused = false; M.sfx.reset(); show(''); document.activeElement?.blur(); keys(); if (G.zone === 5) { G.pre = save.pre ? 0 : 1; G.preAt = 0; } $('hud').hidden = false; $('msg').className = ''; msgT = 0; held = '';
+  if (save.cutOk) flashMsg(isDaily ? D.name : ZONES[G.zone].n + (G.zone < 5 ? '\n' + G.mo.n : ''), 1.5); { const g = G; setTimeout(() => { if (G === g && !g.dead) toast(isDaily ? 'Today: ' + D.twists.map(t => t[0]).join(' and ') : ZONES[g.zone].why); }, 1900); } }
 function end() { mode = 'over'; M.sfx.reset(); const s = Math.floor(G.score), t = tally(), c = save.count, lines = []; let got = Math.round(G.lights * (G.zone === 5 ? 1.5 : G.mo.light));
   for (const k in t) { c[k] = (c[k] || 0) + t[k]; c['1' + k] = Math.max(c['1' + k] || 0, t[k]); }
   for (const m of active()) if (prog(m) >= m.n) { save.done.push(MISSIONS.indexOf(m)); got += m.r; lines.push(m.t + ' +' + m.r); }
+  const D = day(), jc = save.dm.c; for (const k in t) { jc[k] = (jc[k] || 0) + t[k]; jc['1' + k] = Math.max(jc['1' + k] || 0, t[k]); }
+  D.jobs.forEach((m, i) => { if (!save.dm.done.includes(i) && jobN(m) >= m.n) { save.dm.done.push(i); got += m.r; lines.push(m.t + ' +' + m.r); } });
+  if (G.won && save.won !== D.day) { const y = new Date(); y.setDate(y.getDate() - 1); save.streak = save.won === dayName(y) ? save.streak + 1 : 1; save.won = D.day; got += 100 + 20 * Math.min(10, save.streak); }
   // single-run missions still to come must be earned from here on
   for (const k in t) delete c['1' + k]; save.light += got; save.echo = Array.from(G.rec);
   let rec; if (G.daily) { if (save.day !== today()) { save.day = today(); save.dayBest = 0; } rec = s > save.dayBest; if (rec) save.dayBest = s; } else { rec = s > save.best; if (rec) save.best = s; } store();
-  const w = WHY[G.why], z = ZONES[G.zone], sec = Math.round(G.t), nx = active()[0]; if (!G.daily) { const k = key(G.zone, G.md); save.fails[k] = (save.fails[k] || 0) + 1; } store();
-  panel(w[0], nf(s), (rec ? 'New best! ' : 'Best ' + nf(G.daily ? save.dayBest : save.best) + '. ') + '+' + nf(got) + ' light.\nYou reached ' + (G.pre ? 'the 5% stage' : z.n + (G.zone < 5 && !G.daily ? ' on ' + G.mo.n : '')) + ' and lasted ' + (sec > 59 ? (sec / 60 | 0) + ' min ' : '') + sec % 60 + ' s.\nLives lost to: ' + G.hits.map(k => WHY[k][2]).join(', ') + '.' + (lines.length ? '\nMission done: ' + lines.join(', ') : nx ? '\nMission not done yet: ' + nx.t + ' (' + nf(Math.min(nx.n, prog(nx))) + '/' + nf(nx.n) + ')' : ''), 'Ride again', w[1]); }
+  const w = G.won ? ['Pizza delivered', G.dl.name + ' is done.' + (save.streak > 1 ? ' That’s ' + save.streak + ' days in a row.' : ' A new address opens at midnight.')] : WHY[G.why], z = ZONES[G.zone], sec = Math.round(G.t), nx = active()[0]; if (!G.daily) { const k = key(G.zone, G.md); save.fails[k] = (save.fails[k] || 0) + 1; } store();
+  panel(w[0], nf(s), (rec ? 'New best! ' : 'Best ' + nf(G.daily ? save.dayBest : save.best) + '. ') + '+' + nf(got) + ' light.\nYou reached ' + (G.pre ? 'the 5% stage' : z.n + (G.zone < 5 && !G.daily ? ' on ' + G.mo.n : '')) + ' and lasted ' + (sec > 59 ? (sec / 60 | 0) + '\u00a0min\u00a0' : '') + sec % 60 + '\u00a0s.\n' + (G.hits.length ? 'Lives lost to: ' : 'No lives lost') + G.hits.map(k => WHY[k][2]).join(', ') + '.' + (lines.length ? '\nMission done: ' + lines.join(', ') : nx ? '\nMission not done yet: ' + nx.t + ' (' + nf(Math.min(nx.n, prog(nx))) + '/' + nf(nx.n) + ')' : ''), 'Ride again', w[1]); }
 const key = (z, m) => z === 5 ? 5 : z + [10, 0, 20][m];
 const riddle = (z, m) => { const o = ZONES[z], k = key(z, m), h = o.h.replace('{n}', o.q[m]); if (save.found.includes(k)) return 'Shortcut: ' + h; // Easy tells you, Medium makes you earn the hint, Hard never gives one
   return z < 5 && m === 2 ? 'Riddle: ' + o.x : z < 5 && m === 0 ? 'Riddle: ' + o.r + ' Hint: ' + h : 'Riddle: ' + o.r + ((save.fails[k] || 0) >= 3 ? ' Hint: ' + h : ''); };
@@ -336,7 +385,7 @@ function chaos() { const g = G; return director({ G: g, save, fx: g.auto ? new T
 let after = null; function warn(f) { save.fails ||= {}; after = f || null; if (!f) paused = true; $('hud').hidden = true; show('warn'); M.sfx.any('whisper', .8); }
 function pause(auto) { if (mode !== 'play' || paused || G.dead) return; if (G.war) { if (auto !== true) G.war.ask(); return; } paused = true; G.q.stop = (G.q.stop || 0) + 1; navigator.vibrate?.(0); buzzEnd = 0; M.sfx.engine(0, 1, 0); panel('Paused', nf(G.score), active().map(m => m.t + ' (' + nf(Math.min(m.n, prog(m, true))) + '/' + nf(m.n) + ')').join('\n'), 'Keep riding'); }
 function menu() { G?.c?.stop(); $('tut').hidden = true; mode = 'title'; paused = false; reset(true); G.menu = 1; G.gen = 0; stepI = 0; wear(save.ship); show('title'); $('hud').hidden = true; label(); }
-function label() { pick = clamp(pick, 0, save.reach); $('zn').textContent = ZONES[pick].n; $('zs').textContent = pick === 5 ? 'Best ' + nf(save.best) : MODES[save.mode].d; $('zl').disabled = !pick; $('zr').disabled = pick >= save.reach; $('zq').textContent = save.tut ? (pick === 5 ? 'No modes here. It’s literally anything. ' : '') + riddle(pick, save.mode) : ''; $('modes').hidden = !save.tut || pick === 5; [...$('modes').children].forEach((b, i) => { const ok = (save.clear[pick] || []).includes(i); b.textContent = MODES[i].n + (ok ? ' ✓' : ''); b.setAttribute('aria-pressed', i === save.mode); }); for (const e of [$('zones'), $('versus'), document.querySelector('nav')]) e.hidden = !save.tut; $('ride').textContent = save.tut ? 'Ride' : 'Start'; }
+function label() { pick = clamp(pick, 0, save.reach); $('zn').textContent = ZONES[pick].n; $('zs').textContent = pick === 5 ? 'Best ' + nf(save.best) : MODES[save.mode].d; $('zl').disabled = !pick; $('zr').disabled = pick >= save.reach; $('zq').textContent = save.tut ? (pick === 5 ? 'No modes here. It’s literally anything. ' : '') + riddle(pick, save.mode) : ''; $('modes').hidden = !save.tut || pick === 5; [...$('modes').children].forEach((b, i) => { const ok = (save.clear[pick] || []).includes(i); b.textContent = MODES[i].n + (ok ? ' ✓' : ''); b.setAttribute('aria-pressed', i === save.mode); }); for (const e of [$('zones'), $('versus'), document.querySelector('nav')]) e.hidden = !save.tut; $('ride').textContent = save.tut ? 'Ride' : 'Start'; $('daily').textContent = save.won === today() ? 'Daily ✓' : 'Daily'; }
 let look = save.ship; function bayUI() { const s = SHIPS[look], own = save.own.includes(look); wear(look); $('sn').textContent = s.n; $('sd').textContent = s.d; $('sl').disabled = !look; $('sr').disabled = look === SHIPS.length - 1; const b = $('take'); b.disabled = !own && save.light < s.c; b.textContent = own ? (save.ship === look ? 'Selected' : 'Select') : b.disabled ? nf(s.c - save.light) + ' more light' : 'Unlock for ' + nf(s.c); bank(); }
 const bank = () => document.querySelectorAll('.bank').forEach(e => e.textContent = nf(save.light) + ' light');
 function openSheet(id) { show(id); bank(); if (id === 'hangar') { look = save.ship; bayUI(); }
@@ -345,7 +394,7 @@ function openSheet(id) { show(id); bank(); if (id === 'hangar') { look = save.sh
 function opts() { $('help').textContent = pc ? 'Move the mouse or press A and D to steer. Click or press W to cut. Right-click or press S for a black hole. Esc pauses.' : 'Drag to steer. Flick up to cut. Flick down for a black hole when the bar is full.'; const o = $('opts'); o.textContent = ''; const row = (n, v, f) => { const b = document.createElement('button'), s = document.createElement('b'); b.textContent = n; s.textContent = v; b.append(s); b.onclick = () => { f(); store(); M.sfx.tap(); opts(); }; o.append(b); };
   row('Sound', save.mute ? 'Off' : 'On', () => { save.mute = !save.mute; M.setMute(save.mute); }); row('Music', save.quiet ? 'Off' : 'On', () => { save.quiet = !save.quiet; }); row('Soundtrack', save.track ? M.TRACKS[save.track] : 'Changes by zone', () => { save.track = (save.track + 1) % 9; }); if (navigator.vibrate) row('Vibration', save.still ? 'Off' : save.hard ? 'Strong' : 'Normal', () => { if (save.still) save.still = save.hard = false; else if (!save.hard) save.hard = true; else { save.still = true; navigator.vibrate(0); } buzz([40, 50, 90]); });
   if (save.reach === 5) row('Jump scares', save.scare ? 'On' : 'Off', () => { save.scare = !save.scare; });
-  row('How to play', 'Show me', teach); row('Steering', { .75: 'Slow', 1: 'Normal', 1.35: 'Fast' }[save.sens], () => { save.sens = { .75: 1, 1: 1.35, 1.35: .75 }[save.sens]; }); row('Graphics', ['Auto', 'Battery saver', 'Maximum'][save.gfx], () => { save.gfx = (save.gfx + 1) % 3; fit(); }); }
+  row('How to play', 'Show me', teach); row('Story', 'Watch', () => story(menu)); row('Steering', { .75: 'Slow', 1: 'Normal', 1.35: 'Fast' }[save.sens], () => { save.sens = { .75: 1, 1: 1.35, 1.35: .75 }[save.sens]; }); row('Graphics', ['Auto', 'Battery saver', 'Maximum'][save.gfx], () => { save.gfx = (save.gfx + 1) % 3; fit(); }); }
 const tap = (id, f) => { $(id).onclick = () => { M.wake(); M.sfx.tap(); f(); }; };
 for (const [id, v] of [['wy', true], ['wn', false]]) tap(id, () => { save.scare = v; store(); show(''); if (after) after(); else { paused = false; $('hud').hidden = false; } });
 [...$('modes').children].forEach((b, i) => b.onclick = () => { M.wake(); M.sfx.tap(); save.mode = i; store(); label(); });
@@ -366,10 +415,32 @@ const warApi = {
 };
 async function versus() { if (!MULTIPLAYER) return; try { duel ||= (await import('./war.js')).slabWar(warApi); const c = invite; invite = ''; if (c) duel.join(c); else duel.home(); } catch (e) { toast('Couldn’t load. Check your internet.'); } }
 let taps = 0; document.querySelector('h1').onclick = () => { M.wake(); if (++taps === 7 && save.reach < 5) { save.reach = pick = 5; store(); label(); toast('You found the last stage'); M.sfx.any('laugh', 1); } };
-tap('versus', versus); tap('ride', () => !save.tut ? teach() : pick === 5 && save.scare === null ? warn(() => go(false)) : go(false)); tap('daily', () => go(true)); tap('zl', () => { pick--; label(); }); tap('zr', () => { pick++; label(); }); tap('sl', () => { look--; bayUI(); }); tap('sr', () => { look++; bayUI(); });
+tap('versus', versus); tap('ride', () => !save.story ? story(() => $('ride').click()) : !save.tut ? teach() : pick === 5 && save.scare === null ? warn(() => go(false)) : go(false)); tap('daily', dayUI); tap('dgo', () => go(true)); tap('zl', () => { pick--; label(); }); tap('zr', () => { pick++; label(); }); tap('sl', () => { look--; bayUI(); }); tap('sr', () => { look++; bayUI(); });
 tap('take', () => { if (!save.own.includes(look)) { save.light -= SHIPS[look].c; save.own.push(look); M.sfx.full(); } save.ship = look; store(); bayUI(); }); tap('quit', menu); tap('again', () => { if (paused) { paused = false; show(''); $('hud').hidden = false; } else go(); });
 document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { M.wake(); M.sfx.tap(); openSheet(b.dataset.s); }); document.querySelectorAll('.back').forEach(b => b.onclick = () => { M.sfx.tap(); wear(save.ship); show('title'); label(); });
-tap('share', async () => { const text = `I scored ${nf(G.score)} in Sever${G.daily ? ', daily run ' + today() : ''}. Beat it.`, url = location.href.split('#')[0]; try { if (navigator.share) await navigator.share({ title: 'Sever', text, url }); else { await navigator.clipboard.writeText(text + ' ' + url); $('share').textContent = 'Copied'; setTimeout(() => $('share').textContent = 'Share', 1500); } } catch (e) {} });
+// ---- the daily's page ----
+const jobRow = (l, m, p, done) => { const li = document.createElement('li'), a = document.createElement('span'), r = document.createElement('em'), bar = document.createElement('i'); a.textContent = m.t; r.textContent = done ? '✓' : '+' + m.r; bar.style.setProperty('--f', (done ? 100 : Math.min(m.n, p) / m.n * 100) + '%'); li.append(a, r, bar); l.append(li); };
+function dayUI() {
+  const D = day(), l = $('dl'), n = new Date(), left = Math.ceil((new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n) / 6e4); l.textContent = ''; $('dn').textContent = D.name;
+  $('dt').textContent = `Today’s address: ${ZONES[D.zone].n}, with ${D.twists.map(t => t[0]).join(' and ')}. Beat the Warden to deliver.`; D.jobs.forEach((m, i) => jobRow(l, m, jobN(m), save.dm.done.includes(i)));
+  $('db').textContent = (save.won === D.day ? 'Delivered. ' : '') + (save.day === D.day && save.dayBest ? 'Best today ' + nf(save.dayBest) + '. ' : '') + (save.streak > 1 && save.won ? save.streak + ' day streak. ' : '') + `New one in ${left / 60 | 0} h ${left % 60} min.`; show('day');
+}
+// ---- sharing: a picture made on the spot, plus the text ----
+let shot = null;
+const result = () => { const sec = Math.round(G.t), time = (sec > 59 ? (sec / 60 | 0) + ' min ' : '') + sec % 60 + ' s', url = location.href.split('#')[0].replace(/index\.html$/, ''); return { url,
+  text: (G.won ? `I delivered today’s pizza (${G.dl.name}) with ${nf(G.score)} in Sever. Beat it.` : `I scored ${nf(G.score)} in Sever${G.daily ? '’s daily, ' + G.dl.name : ''}. Beat it.`) + ' ' + url,
+  o: { score: nf(G.score), rank: rank(G.score), stamp: G.won ? 'Pizza delivered' : '', line: (G.daily ? 'Daily: ' + G.dl.name : G.pre ? '5% stage' : ZONES[G.zone].n + (G.zone < 5 ? ' on ' + G.mo.n : '')), stats: [[time, 'survived'], [String(G.wardens), G.wardens === 1 ? 'Warden beaten' : 'Wardens beaten'], ['x' + G.chainBest, 'best chain'], G.won && save.streak > 1 ? [String(save.streak), 'day streak'] : [String(G.ncut), 'cuts']], foot: 'Beat it: ' + url.replace(/^https?:\/\/|\/$/g, '') } }; };
+function picture() { // one frame from a flattering angle, at card size, copied before the browser clears it
+  const g = G, keep = {}; for (const [k, v] of Object.entries({ dead: 0, inv: 0, hit: 0, flash: 0, shake: 0, kickCam: 0, wave: 0, slow: false, haz: [], gaps: [], cityCut: null, hole: null })) { keep[k] = g[k]; g[k] = v; }
+  const fx = [FX, FY].map(v => [v, v.x, v.y, v.z, v.w]); for (const [v] of fx) v.set(0, 0, 0, 0);
+  try { fit(1080, 1350); pose = () => { cam.fov = 60; cam.up.set(.1, 1, 0); cam.position.set(g.x + 1.6, 3, 12); cam.look(g.x + .2, -.6, -20); }; draw(); return card($('cc'), cv, result().o); }
+  finally { pose = null; Object.assign(g, keep); for (const [v, ...a] of fx) v.set(...a); fit(); draw(); }
+}
+const file = () => shot && new File([shot], 'sever.jpg', { type: 'image/jpeg' });
+tap('share', () => { shot = null; $('cs').disabled = $('cd').disabled = true; $('cs').textContent = navigator.share ? 'Share' : 'Copy text'; picture().toBlob(b => { shot = b; $('cs').disabled = $('cd').disabled = false; }, 'image/jpeg', .92); $('ct').textContent = result().text; show('card'); });
+tap('cs', async () => { const { text } = result(), f = file(); try { if (f && navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f], text }); else if (navigator.share) await navigator.share({ title: 'Sever', text }); else { await navigator.clipboard.writeText(text); $('cs').textContent = 'Copied'; } } catch (e) {} });
+tap('cd', () => { if (!shot) return; const a = document.createElement('a'), u = URL.createObjectURL(shot); a.href = u; a.download = 'sever.jpg'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); });
+tap('cb', () => { show('over'); });
 $('pause').onclick = () => pause();
 // ---- riddles: each zone hides a way straight to the next ----
 function solved() {
@@ -386,6 +457,36 @@ function secrets() {
 }
 function pull() { if (hole() || G.hole) return; G.q.knock = (G.q.knock || 0) + 1; M.sfx.no(); buzz([25, 45, 25]); flashMsg('Not charged', .6); }
 $('score').addEventListener('pointerdown', e => { e.stopPropagation(); if (mode === 'play' && !paused) { G.q.poke = (G.q.poke || 0) + 1; M.sfx.tap(); } });
+
+// ---- the story: played by the game's own engine, so it costs no download ----
+function story(then) {
+  reset(false); G.menu = 1; G.cuts = 3; wear(0); mode = 'story'; paused = false; bits.length = 0; stepI = 0; M.sfx.reset(); show(''); $('hud').hidden = true; $('msg').className = ''; msgT = 0; document.activeElement?.blur(); save.story = 1; store();
+  const el = $('film'), cap = $('fc'), logo = el.querySelector('h1'), set = (p, l, fov = 62, roll = 0) => { cam.fov = fov + (cam.aspect < .8 ? 10 : 0); cam.position.set(...p); cam.up.set(Math.sin(roll), Math.cos(roll), 0); cam.look(...l); };
+  const every = (f, n) => { const k = Math.floor(f.s / n); if (k !== f.k) { f.k = k; return true; } };
+  const box = () => { put(blocks, G.x, 1.22, .55, 0, .2, 0, 1.1, .2, 1.1, [.5, .33, .16], .5); const e = $('fp'), [a, b] = cam.project(G.x, 1.5, .55); e.style.visibility = i < 9 && i !== 8 ? 'visible' : 'hidden'; e.style.translate = `calc(${(a * .5 + .5) * W}px - 50%) calc(${(.5 - b * .5) * H}px - 100%)`; };   // the pizza
+  const slab = () => { G.cityCut = { a: G.D + U * (1.5 + rnd() * 2), p: 0 }; G.wave = 1; G.shake = 1; M.sfx.cut(); buzz(60); };
+  // one entry per line of STORY: on = once, go = every frame, cam = where to look from (k runs 0 to 1)
+  const SHOTS = [
+    { cam: k => set([0, 26 - k * 5, 12], [0, 20, -160]) },
+    { on: () => M.sfx.any('whisper', .6), cam: k => set([0, 24, 12], [0, 20, -160], 66, ease(k) * Math.PI * 2) },
+    { on: () => { M.sfx.any('roar', .8); buzz([80, 40, 260]); }, cam: k => set([0, 8, 9], [0, 31, -160], 58 - ease(k) * 42) },
+    { go: f => { if (f.s > .3 && !G.cityCut && every(f, 1)) slab(); }, cam: k => set([-9 + k * 4, 15, 13], [2, 1, -70], 58) },
+    { go: f => { if (every(f, .42)) { const i = f.k % 5; G.haz.push({ k: 'b', d: G.D + U * 3, x: LANE([0, 4, 1, 3, 2][i]), w: 2.4, h: 7, z: 2.4, s: rnd(), ham: 1 }); } }, cam: k => set([0, 3.2, 10], [0, 7, -50], 62, -.14 + k * .1) },
+    { on: () => { G.haz = []; G.boss = { hp: 3, full: 3, r: 190, t: 3.3, shot: 9, a: 0 }; M.sfx.any('laugh', .9); buzz([90, 60, 90, 60, 260]); }, go: () => { G.boss && (G.boss.t = 3.6); }, cam: k => set([0, 3, 9], [0, 9, -60], 52 - k * 14) },
+    { on: () => { G.boss = null; G.haz = []; }, go: box, cam: k => { const a = 2.2 - k * 1.5; set([G.x + Math.cos(a) * 5.4, 2.1, 1 + Math.sin(a) * 5.4], [G.x, .9, .4], 50); } },
+    { on: () => { G.surge = 40; }, go: box, cam: k => set([G.x - 2.6 + k, 3.3, 5.4], [G.x, 1.4, -6], 62 + k * 14, -.12) },
+    { on: () => { G.haz = []; for (let r = 0; r < 3; r++) for (let i = 0; i < 5; i++) G.haz.push({ k: 'b', d: G.D + U * (4.2 + r * .8), x: LANE(i), w: 2.92, h: 5, z: 1.1, s: rnd() }); G.cuts = 3; }, go: f => { box(); if (f.s > 1.25 && !f.done) { f.done = 1; cut(); $('msg').className = ''; } } },
+    { on: () => { G.haz = []; G.ech = [0, 1, 2].map(i => ({ rec: G.rec.map((x, j) => Math.sin(j * .06 + i * 2) * 5), i, born: G.b - 3, soft: 0 })); M.sfx.any('shriek', .5); }, go: () => { G.haz = []; }, cam: k => set([5 - k * 3, 5.5, 9], [0, 1.5, -46], 56) },
+    { on: () => { G.ech = []; G.haz = []; G.surge = 90; }, go: box, cam: k => set([G.x, 3.4 - k * .6, 6.4 - k * 1.6], [G.x, 1.6, -5], 52) },
+    { on: () => { logo.hidden = false; G.flash = 1; G.shake = 2; G.wave = 1; G.kickCam = 1; M.sfx.nova(); buzz([60, 40, 60, 40, 300]); }, go: () => { G.tx = 0; } },
+  ];
+  let i = -1, f = null, t0 = 0;
+  const next = () => { if (++i >= STORY.length) return stop(); f = { s: 0, k: -1 }; t0 = G.t; logo.hidden = true; $('fp').style.visibility = 'hidden'; cap.textContent = STORY[i][0]; cap.classList.remove('in'); void cap.offsetWidth; cap.classList.add('in'); SHOTS[i].on?.(); };
+  const stop = () => { film = null; el.hidden = true; G.surge = 0; M.sfx.reset(); then(); };
+  film = { next, stop, get i() { return i; }, shoot() { f.s = G.t - t0; const k = clamp(f.s / STORY[i][1], 0, 1); SHOTS[i].cam?.(k); }, tick() { f.s = G.t - t0; G.tx = Math.sin(G.t * 1.1) * 3; SHOTS[i].go?.(f); if (film && f.s > STORY[i][1]) next(); } };
+  el.hidden = false; next();
+}
+$('film').onclick = e => { if (!film) return; M.wake(); e.target.id === 'fs' ? film.stop() : film.next(); };
 
 // ---- the tutorial: every step has to be done, not read ----
 const wallRow = (dist, open) => { for (let i = 0; i < 5; i++) if (i !== open) G.haz.push({ k: 'b', d: G.D + dist, x: LANE(i), w: 2.92, h: 4.5, z: 1.1, s: rnd(), row: 1 }); };
@@ -441,8 +542,8 @@ let pc = matchMedia('(hover:hover) and (pointer:fine)').matches && !/Android|iPh
 addEventListener('pointerdown', e => { const m = e.pointerType === 'mouse'; if (m !== pc) { pc = m; keys(); } }, true); const held2 = new Set();
 function keys() { $('cuts').lastElementChild.textContent = pc ? 'Cut (W)' : 'Cut'; $('hole').lastElementChild.textContent = pc ? 'Black hole (S)' : 'Black hole'; }
 const flip = () => (G.rev ? -1 : 1) * (Math.cos(tilt) < -.1 ? -1 : 1), live = () => mode === 'play' && !paused && !G.dead;
-addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (e.ctrlKey || e.metaKey || e.altKey) return; if (!pc) { pc = true; keys(); }
-  if (k === 'escape' || k === 'p') { if (e.repeat) return; if (paused && !$('over').hidden) $('again').click(); else if (mode === 'play') pause(); else if (sheet === 'war') $('wb').click(); else if (sheet) document.querySelector('#' + sheet + ' .back')?.click(); e.preventDefault(); return; }
+addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (e.ctrlKey || e.metaKey || e.altKey) return; if (film) { if (e.repeat) return; if (k === 'escape') film.stop(); else if (k === 'enter' || k === ' ') film.next(); else return; e.preventDefault(); return; } if (!pc) { pc = true; keys(); }
+  if (k === 'escape' || k === 'p') { if (e.repeat) return; if (paused && !$('over').hidden) $('again').click(); else if (mode === 'play') pause(); else if (sheet === 'war') $('wb').click(); else if (sheet === 'card') $('cb').click(); else if (sheet) document.querySelector('#' + sheet + ' .back')?.click(); e.preventDefault(); return; }
   if (!live()) { if (k === 'enter' && document.activeElement === $('wi')) { $('wa').click(); return; } if (k === 'enter' && !e.repeat && document.activeElement === document.body) { const b = [...document.querySelectorAll('section:not([hidden]) .go')].pop(); if (b) { e.preventDefault(); b.click(); } } return; }
   if (G.tut && STEPS[G.tut.i]?.end) return;
   if (['arrowleft', 'a', 'arrowright', 'd'].includes(k)) held2.add(k === 'a' || k === 'arrowleft' ? -1 : 1); else if (!e.repeat && ['arrowup', 'w', ' '].includes(k)) cut(); else if (!e.repeat && ['arrowdown', 's'].includes(k)) pull(); else return; M.wake(); e.preventDefault(); });
@@ -464,10 +565,10 @@ for (const n of ['contextmenu', 'gesturestart']) document.addEventListener(n, e 
 document.addEventListener('visibilitychange', () => { G.war?.hidden(document.hidden); if (document.hidden) { pause(true); M.ac?.suspend(); } else M.ac?.resume(); }); addEventListener('resize', () => fit());
 
 const boss0 = () => G.boss.b0 ||= Math.ceil(G.b / 4) * 16;
-let stepI = 0; function pump() { if (!M.ac || M.ac.state !== 'running' || paused) return; const r = G.bpm / 60 * G.ts, now = M.ac.currentTime; if (stepI / 4 < G.b - .5 || stepI / 4 > G.b + 2) stepI = Math.ceil(G.b * 4); while (stepI / 4 < G.b + .12 * r) { if (!save.quiet) { const own = save.track > 0 && save.track < 9, menuOn = mode !== 'play', boss = G.boss && !G.boss.dead; M.step(menuOn ? stepI : stepI - (boss ? boss0() : G.zb * 4), Math.max(now, now + (stepI / 4 - G.b) / r), { track: menuOn ? 0 : own ? save.track : G.tut ? 1 : G.zone === 5 ? G.pre ? 6 : G.trk : boss ? 6 : G.daily && !G.zone ? 7 : 1 + G.zone, s: 15 / G.bpm, calm: !menuOn && (G.b < 8 && !save.cutOk || G.slow) }); }; stepI++; } }
+let stepI = 0; function pump() { if (!M.ac || M.ac.state !== 'running' || paused) return; const r = G.bpm / 60 * G.ts, now = M.ac.currentTime; if (stepI / 4 < G.b - .5 || stepI / 4 > G.b + 2) stepI = Math.ceil(G.b * 4); while (stepI / 4 < G.b + .12 * r) { if (!save.quiet) { const own = save.track > 0 && save.track < 9, menuOn = mode !== 'play', boss = G.boss && !G.boss.dead; M.step(menuOn ? stepI : stepI - (boss ? boss0() : G.zb * 4), Math.max(now, now + (stepI / 4 - G.b) / r), { track: film ? 6 : menuOn ? 0 : own ? save.track : G.tut ? 1 : G.zone === 5 ? G.pre ? 6 : G.trk : boss ? 6 : G.daily && !G.zone ? 7 : 1 + G.zone, s: 15 / G.bpm, calm: !menuOn && (G.b < 8 && !save.cutOk || G.slow) }); }; stepI++; } }
 let lastDraw = 0, last = 0, fr = 0, loaded = false, slowN = 0, avg = 16;
 function tick(ms) { requestAnimationFrame(tick); const raw = ms - last, d = Math.min(.05, raw / 1000); last = ms; if (window.HOLD || document.hidden) return;
-  if (!paused) { drive(d); update(d); if (mode === 'play' && G.dead > 1.7 && !G.war) end(); hud(d); pump(); if (++fr % 4 === 0) M.sfx.engine(mode === 'play' && !G.dead ? 1 : 0, G.bpm / 126 * G.ts + G.kickCam, G.vx); const cap = G.fps || (mode === 'over' ? 30 : 0); if (!cap || ms - lastDraw > 1000 / cap - 4) { lastDraw = ms; draw(); } }
+  if (!paused) { drive(d); update(d); if (mode === 'play' && (G.dead > 1.7 && !G.war || G.won)) end(); hud(d); pump(); if (++fr % 4 === 0) M.sfx.engine(mode === 'play' && !G.dead ? 1 : 0, G.bpm / 126 * G.ts + G.kickCam, G.vx); const cap = G.fps || (mode === 'over' ? 30 : 0); if (!cap || ms - lastDraw > 1000 / cap - 4) { lastDraw = ms; draw(); } }
   if (!loaded) { loaded = true; $('load').hidden = true; $('menu').hidden = false; } if (raw < 200) { avg = avg * .95 + raw * .05; if (++slowN > 80 && avg > 21 && scale > .5 && !save.gfx) { scale *= .84; slowN = 0; avg = 16; fit(); } } }
 document.addEventListener('click', e => { if (e.target.closest('button')) buzz(14, 1); });
 M.setMute(save.mute); fit(); for (const m of list) { if (m.im) m.mat.inst = 1; gl.prog(m.mat); } keys(); menu();
@@ -476,5 +577,5 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' || location.h
 // a new version is ready: switch to it now if nobody is playing
 if (navigator.serviceWorker?.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (mode === 'title' && !sheet) location.reload(); });
 if (invite && save.tut) versus();
-if (['127.0.0.1', 'localhost'].includes(location.hostname)) window.S = { cam, FX, FY, teach, STEPS, lesson, solved, pull, keys, get pc() { return pc; }, get paused() { return paused; }, pause, get mode() { return mode; }, warn, menu, openSheet, wear, get G() { return G; }, update, draw, reset, cut, hole, go, end, bits, M, save, set mode(m) { mode = m; } };
+if (['127.0.0.1', 'localhost'].includes(location.hostname)) window.S = { day, dayUI, daily, picture, FIN, finale, story, get film() { return film; }, cam, FX, FY, teach, STEPS, lesson, solved, pull, keys, get pc() { return pc; }, get paused() { return paused; }, pause, get mode() { return mode; }, warn, menu, openSheet, wear, get G() { return G; }, update, draw, reset, cut, hole, go, end, bits, M, save, set mode(m) { mode = m; } };
 requestAnimationFrame(tick);

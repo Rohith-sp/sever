@@ -42,6 +42,10 @@ export function director(api) {
     ev('Identity crisis', 14, 'ship', 0, () => api.wear(save.ship), b => { if (b % 2 === 0) api.wear(rnd() * 5 | 0); }), ev('Emoji weather', 9, 'ui', 0, 0, () => { for (let i = 0; i < 3; i++) drip(); }), ev('Pop-up season', 9, 'ui', 0, 0, b => { if (b % 2) popup(); }),
     ev('Credits', 12, 'ui', () => credits()), ev(pick(['Game over?', 'Wait what', 'Oops']), 3, 'fake', () => fake()), ev('Pop quiz', 3, 'quiz', () => quiz()), ev('An advert', 6, 'ad', () => advert()),
   ];
+  // one odd thing by key, used by each zone's own quirks and by the daily's twists
+  const KEYS = { retro: [fx, 'x', 0], neg: [fx, 'y', 0], drunk: [fx, 'z', 0], mirror: [fx, 'w', 0], dark: [fy, 'x', 0], disco: [fy, 'y', 0], fish: [fy, 'z', 0], roll: [G, 'roll', 0], rev: [G, 'rev', 0], steerK: [G, 'steerK', 1], size: [G, 'size', 1], surge: [G, 'surge', 0], homing: [G, 'homing', 0], bob: [G, 'bob', 0] };
+  const BEATS = { hail: () => mine({ x: R(-6, 6), r: 150, up: 22, v: .4 }), boulders: b => { if (b % 3 === 0) mine({ ball: 1, w: 3.4, h: 3.4, z: 3, x: R(-5.5, 5.5), r: 190, v: .35 }); }, light: b => { if (b % 2) api.rain(b); }, free: () => { G.cuts = 3; } };
+  const quirk = ([n, d, k, v]) => KEYS[k] ? mod(n, d, k, KEYS[k][0], KEYS[k][1], v, KEYS[k][2]) : k === 'crowd' ? ev(n, d, k, () => api.crowd()) : ev(n, d, k, 0, 0, BEATS[k]);
   // a rule nobody wrote: random numbers, random name
   function law() {
     const a = pick(ADJ), n = pick(NOUN), roll = R(-.9, .9), size = R(.5, 1.4), sp = R(-45, 32), w = R(0, .7), z = R(-.4, .8), h = rnd() < .4 ? 1 : 0, bob = rnd() < .3 ? .7 : 0;
@@ -57,7 +61,7 @@ export function director(api) {
     d.style.left = 4 + rnd() * 26 + '%'; d.style.top = 17 + rnd() * 26 + '%'; d.style.rotate = rnd() * 8 - 4 + 'deg'; sfx('ding', .5); setTimeout(() => drop(d), stay); return d;
   }
   function quiz() { const a = 2 + (rnd() * 11 | 0), b = 2 + (rnd() * 9 | 0), ok = a * b, wrong = ok + pick([-3, -2, -1, 1, 2, 10]), two = [[String(ok), 'light'], [String(wrong), 'mines']]; if (rnd() < .5) two.reverse(); popup(['Pop quiz', `${a} × ${b}?`, two]); }
-  function advert() { const d = popup(['Advert', pick(['Tired of roads? Try falling.', 'Hull insurance. Not available to you.', 'Walls: now 20% closer.', 'Learn to steer in just 40 years.']), [['Skip in 3', '']]], 5200); if (!d) return; const b = d.querySelector('div button'); b.disabled = true; let n = 3; const k = setInterval(() => { b.textContent = --n > 0 ? 'Skip in ' + n : 'Skip'; if (n <= 0) { b.disabled = false; clearInterval(k); } }, 900); }
+  function advert() { const d = popup(['Advert', pick(['Tired of roads? Try falling.', 'Life insurance. Not available to you.', 'Walls: now 20% closer.', 'Learn to steer in just 40 years.']), [['Skip in 3', '']]], 5200); if (!d) return; const b = d.querySelector('div button'); b.disabled = true; let n = 3; const k = setInterval(() => { b.textContent = --n > 0 ? 'Skip in ' + n : 'Skip'; if (n <= 0) { b.disabled = false; clearInterval(k); } }, 900); }
   function credits() { const d = box('credits'), jobs = ['Directed by', 'Walls by', 'Bad ideas', 'Stunt thumb', 'Catering', 'Legal threats', 'Goose wrangler', 'Black hole lighting', 'Lost property', 'Sound of doors']; for (let i = 0; i < 10; i++) { el(d, 'small', jobs[i]); el(d, 'b', pick([...WHO.slice(1), 'You', 'Nobody', 'You again'])); } setTimeout(() => drop(d), 7000); }
   function drip() { const d = box('drip'); d.textContent = pick(RAIN); d.style.left = rnd() * 92 + '%'; d.style.fontSize = R(26, 92) + 'px'; d.style.animationDuration = R(1.4, 3.2) + 's'; d.style.setProperty('--r', R(-500, 500) + 'deg'); setTimeout(() => drop(d), 3200); }
   function react(act) {
@@ -83,7 +87,7 @@ export function director(api) {
     if (k >= 34) { bar.hidden = true; G.pre = 0; save.pre = 1; api.begin(); t0 = b; next = b + 2; pop = b + 5; note = b + 4; scare = b + 16; flash('Anything', 1.6); }
   }
   return {
-    EV, law, start, popup, jump, fake, speak, quiz, credits, get live() { return live; },
+    EV, law, start, quirk, run(b) { for (const e of live.slice()) { if (e.beat) e.beat(b); if (b >= e.end) halt(e); } }, popup, jump, fake, speak, quiz, credits, get live() { return live; },
     beat(b) {
       if (G.pre) return pre(b);
       for (const e of live.slice()) { if (e.beat) e.beat(b); if (b >= e.end) halt(e); }
