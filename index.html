@@ -27,7 +27,7 @@
 <noscript><p>Sever needs JavaScript. Turn it on and reload.</p></noscript>
 <canvas id="c" aria-label="Game view"></canvas>
 <div id="hud" hidden>
-  <div id="top"><b id="score">0</b><span id="hull" aria-label="Hull"></span><em id="mul"></em><small id="fps" aria-hidden="true"></small></div>
+  <div id="top"><b id="score">0</b><span id="hull" aria-label="Hull"></span><em id="mul"></em><small id="foe"></small><small id="fps" aria-hidden="true"></small></div>
   <div id="boss" hidden><span>Warden</span><i></i></div>
   <button id="pause" aria-label="Pause"><i></i><i></i></button>
   <div id="bot"><div id="cuts" aria-label="Cuts ready"><i></i><i></i><i></i><span>Cut</span></div><div id="hole" aria-label="Black hole charge"><i></i><span>Black hole</span></div></div>
@@ -65,8 +65,9 @@
 <section id="settings" class="sheet" hidden><h2>Settings</h2><div id="tabs" role="group" aria-label="Settings group"><button>Play</button><button>Graphics</button><button>Sound</button></div><div id="opts"></div><p class="fine" id="help"></p><button class="go back">Back</button></section>
 
 <section id="day" class="sheet" hidden><h2 id="dn"></h2><p id="dt"></p><ul id="dl"></ul><p id="db"></p><button id="dgo" class="go">Deliver</button><button class="alt back">Back</button></section>
-<section id="card" class="sheet" hidden><canvas id="cc" role="img" aria-label="Your result as a picture"></canvas><p id="ct"></p><button id="cs" class="go">Share</button><div class="row"><button id="cd" class="alt">Save picture</button><button id="cb" class="alt">Back</button></div></section>
-<section id="over" hidden><h2 id="oh"></h2><p id="ow"></p><p id="os"></p><p id="ob"></p><p id="or"></p><button id="again" class="go">Ride again</button><div class="row"><button id="quit" class="alt">Menu</button><button id="share" class="alt">Share</button></div></section>
+<section id="dare" class="sheet" hidden><h2 id="eh"></h2><p id="et"></p><button id="ey" class="go">Accept</button><button id="en" class="alt">Not now</button></section>
+<section id="card" class="sheet" hidden><canvas id="cc" role="img" aria-label="Your result as a picture"></canvas><p id="ct"></p><button id="cs" class="go">Share</button><div class="row"><button id="cl" class="alt">Copy link</button><button id="cd" class="alt">Save image</button><button id="cb" class="alt">Back</button></div></section>
+<section id="over" hidden><h2 id="oh"></h2><p id="ow"></p><p id="os"></p><p id="ob"></p><p id="or"></p><button id="again" class="go">Ride again</button><div class="row"><button id="quit" class="alt">Menu</button><button id="share" class="alt">Dare a friend</button></div></section>
 <section id="war" class="sheet" hidden><h2 id="wh"></h2><p id="wx"></p><strong id="wc" hidden></strong><input id="wi" hidden maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code"><button id="wa" class="go"></button><button id="wb" class="alt"></button></section>
 <section id="warn" class="sheet" hidden><h2>One last stage</h2><p id="wt">Every rule the black hole ate ended up in here. Expect loud monsters, flashing colours, pop-ups and jump scares.</p><button id="wy" class="go">Bring it</button><button id="wn" class="alt">Ride without jump scares</button></section>
 <section id="turn"><h2>Turn your phone upright</h2></section>

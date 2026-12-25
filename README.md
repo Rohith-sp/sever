@@ -53,7 +53,7 @@ Every zone can be played on three modes:
 | **Medium** | As intended | 3 cuts | Hint after three crashes | x1.5 |
 | **Hard** | Fast and packed | 4 cuts, fires constantly | A harder riddle, no hints | x2 |
 
-There are five ships with different trade-offs, 26 missions, and a new daily delivery every midnight: its own name, zone, course, boss, two twists and three jobs, the same for everyone. Deliver it and one of six endings goes off. Any result can be shared as a picture. When you crash, the game tells you what hit you and how to avoid it.
+There are five ships with different trade-offs, 26 missions, and a new daily delivery every midnight: its own name, zone, course, boss, two twists and three jobs, the same for everyone. Deliver it and one of six endings goes off. Any result can be shared as a picture, with a link that dares a friend to beat your score on the same road. When you crash, the game tells you what hit you and how to avoid it.
 
 ![The menu, the hangar, and a Warden](docs/screens.jpg)
 
