@@ -213,9 +213,9 @@ export function update(dt) {
   kick = Math.exp(-(g.b % 1) * 4.2); const bi = Math.floor(g.b); if (bi !== lastBeat) { lastBeat = bi; g.cuts = Math.min(3, g.cuts + 1 / (g.ship.cut * (g.zone === ANY ? 1 : g.mo.cut))); }
   while (g.gen * U < g.D + 420) genBar();
   // steering
-  const ox = g.x; if (!g.dead) { g.x += (g.tx - g.x) * Math.min(1, dt * 17 * g.ship.steer * g.steerK); g.x = clamp(g.x, -6.9, 6.9); } g.vx = lerp(g.vx, (g.x - ox) / Math.max(dt, .001), Math.min(1, dt * 12));
+  const ox = g.x; if (!g.dead) { g.x += (g.tx - g.x) * (1 - Math.exp(-dt * 34 * g.ship.steer * g.steerK)); g.x = clamp(g.x, -6.9, 6.9); } g.vx = lerp(g.vx, (g.x - ox) / Math.max(dt, .001), Math.min(1, dt * 12));
   // remember this lap; turn finished laps into riders
-  const ri = (g.b * REC | 0); while (g.ri < ri) { g.ri++; if (g.ri > 0 && g.ri % (LOOP * REC) === 0 && !g.tut && !g.war && !film) { g.loop++; g.clean = g.clean < 0 ? 0 : g.clean + 1; g.cleanBest = Math.max(g.cleanBest, g.clean); g.ech.push({ rec: Array.from(g.rec), i: 0, born: g.b, soft: 0 }); g.ech = g.ech.filter(e => !e.dead).slice(-(g.zone === ANY ? 3 : g.mo.ghosts)); g.ech.forEach((e, i) => { e.i = g.ech.length - 1 - i; e.soft = 0; }); if (!g.auto) { if (g.loop < 2 || !g.boss) { M.sfx.hunt(); buzz([60, 50, 140]); flashMsg('Your last lap\nis hunting you', 1.7); } if (g.hull < g.max) g.hull++; } } g.rec[g.ri % (LOOP * REC)] = Math.round(g.x * 100) / 100; }
+  const ri = (g.b * REC | 0); while (g.ri < ri) { g.ri++; if (g.ri > 0 && g.ri % (LOOP * REC) === 0 && !g.dead && !g.tut && !g.war && !film) { g.loop++; g.clean = g.clean < 0 ? 0 : g.clean + 1; g.cleanBest = Math.max(g.cleanBest, g.clean); g.ech.push({ rec: Array.from(g.rec), i: 0, born: g.b, soft: 0 }); g.ech = g.ech.filter(e => !e.dead).slice(-(g.zone === ANY ? 3 : g.mo.ghosts)); g.ech.forEach((e, i) => { e.i = g.ech.length - 1 - i; e.soft = 0; }); if (!g.auto) { if (g.loop < 2 || !g.boss) { M.sfx.hunt(); buzz([60, 50, 140]); flashMsg('Your last lap\nis hunting you', 1.7); } if (g.hull < g.max) g.hull++; } } g.rec[g.ri % (LOOP * REC)] = Math.round(g.x * 100) / 100; }
   for (const e of g.ech) if (!e.dead && g.b > e.born + 4 && !e.soft && (!g.boss || g.tut) && !g.menu) { const s = Math.floor(g.b / 2 + e.i * .5); if (s !== e.last) { if (e.last !== undefined) { const d = g.D + lead(e); if (!g.gaps.some(q => d > q.a - 4 && d < q.b + 4)) g.haz.push({ k: 'm', d, x: ex(e), w: 1.5, h: 1.6, z: .8, s: rnd(), y: 1 }); } e.last = s; } }
   // the cut slams shut
   if (g.cut) { g.cut.p += dt / .17; if (g.cut.p >= 1) { const e = g.cut.d1; g.cut = null; for (const l of [g.haz, g.coins]) for (const o of l) if (o.d >= e) o.d -= C; for (const q of g.gaps) { if (q.a >= e) q.a -= C; if (q.b >= e) q.b -= C; } g.gen -= 4; g.lastGap -= 1; g.shake = 1.5; g.flash = Math.max(g.flash, .16); burst(-7, .3, U, 14, 26, HOT, 1, .3); burst(7, .3, U, 14, 26, HOT, 1, .3); } }
@@ -224,7 +224,7 @@ export function update(dt) {
   if (g.hole) { const h = g.hole; h.t += db; const s = ease(clamp(h.t / 1, 0, 1)); h.s = s * (h.t > 7.6 ? 1 + (h.t - 7.6) * 1.6 : 1);
     for (const o of g.haz) { if (o.dead || o.suck) continue; const r = rel(o.d); if (r > 4 && r < 60 + 70 * s && s > .4) { o.suck = .001; o.sx = o.x; } }
     for (const e of g.ech) if (!e.dead && h.t > 2 && !e.soft) { e.dead = 1; g.killed++; g.score += 500; burst(ex(e), 1.2, lead(e), 26, 30, ICE, 1, .5); }
-    if (h.t > 8) { if (g.boss && !g.boss.dead && !g.boss.stun) wound(); link(4); if (g.war && h.xs.length) { const w = h.xs.slice(0, 12).map((x, i) => ({ off: .6 + (i / 3 | 0) * .85, x, kind: 0, w: 2.5, h: 3.4 })); if (g.war.cut(w, null)) toast('Fired back'); } g.hole = null; g.flash = 1; g.wave = 1; g.shake = 2; if (!g.auto) { M.sfx.nova(); buzz(220); } burst(0, HY, HR, 90, 70, HOT, 1, 1); add2(h.n * 60); if (!g.auto) flashMsg('+' + nf(h.n * 160 * wt()), .9); } }
+    if (h.t > 8) { if (!g.dead && g.boss && !g.boss.dead && !g.boss.stun) wound(); link(4); if (g.war && h.xs.length) { const w = h.xs.slice(0, 12).map((x, i) => ({ off: .6 + (i / 3 | 0) * .85, x, kind: 0, w: 2.5, h: 3.4 })); if (g.war.cut(w, null)) toast('Fired back'); } g.hole = null; g.flash = 1; g.wave = 1; g.shake = 2; if (!g.auto) { M.sfx.nova(); buzz(220); } burst(0, HY, HR, 90, 70, HOT, 1, 1); add2(h.n * 60); if (!g.auto) flashMsg('+' + nf(h.n * 160 * wt()), .9); } }
   for (const o of g.haz) if (o.suck) { o.suck += db * .75; if (o.suck >= 1 && !o.dead) { o.dead = 1; if (g.hole && g.war && o.k === 'b') g.hole.xs.push(o.sx ?? 0); if (!g.auto) M.sfx.crush(0, .6); g.fed++; add2(100); if (g.hole) g.hole.n++; } }
   // contact
   if (!g.dead) {
@@ -301,12 +301,13 @@ function fit(fw, fh) { W = fw || innerWidth; H = fh || innerHeight; const d = fw
 const pass = (m, src, dst, x, y) => { if (m !== comp) { m.uniforms.a.value = src; m.uniforms.px.value.set(x, y); } gl.pass(m, dst, cv.width, cv.height); };
 
 const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches ? .25 : 1; let pose = null, film = null, tilt = 0, bay = 0, sheet = '', pick = save.reach;
+let ft = 1; const sm = k => 1 - (1 - k) ** ft; // smoothing per frame at 60 Hz, corrected by tick() for the real frame time
 let sz = 1; const FX = new T.Vector4(), FY = new T.Vector4(), NOFX = new T.Vector4();
 function draw() {
   const g = G, t = g.t; u.uT.value = t; u.uKick.value = kick; u.uPulse.value = (g.b % 1) * 170; u.uDist.value = g.D % (U * 320); u.uTrav.value = (g.D + g.cityOff) % CITY; u.uPx.value = g.x;
   const cc = g.cityCut; u.uCutOn.value = cc ? 1 : 0; if (cc) { u.uCutA.value = cc.a - g.D; u.uCutP.value = ease(cc.p); }
   const ho = g.hole; u.uHole.value.set(0, HY, -HR, ho ? ho.s : 0); u.uBoost.value = g.kickCam;
-  const rz = ready() || bossIn(); u.uZone.value += ((rz && !cc ? 1 : 0) - u.uZone.value) * .25;
+  const rz = ready() || bossIn(); u.uZone.value += ((rz && !cc ? 1 : 0) - u.uZone.value) * sm(.25);
   const gs = g.gaps.map(q => [rel(q.a), rel(q.b)]).filter(q => q[0] < 400); for (let i = 0; i < 6; i++) gs[i] ? u.uGap.value[i].set(...gs[i]) : u.uGap.value[i].set(1e5, 1e5);
   for (const m of [blocks, spikes, coins, chips, flow, slabs]) m.count = 0;
   for (const q of gs) for (const [z, s] of [[q[0], .4], [q[1], -.4]]) put(slabs, 0, -1.55, -(z - s), 0, 0, 0, 16.4, 3, .8, HOT, .5);
@@ -328,7 +329,7 @@ function draw() {
   [blocks, spikes, coins, chips, flow, slabs].forEach(done);
   // riders
   const alive = !g.dead, blink = g.inv > 0 && !g.dead && !g.auto && (t * 14 | 0) % 2 === 0; craft.visible = craftR.visible = alive && !blink; mine.uniforms.uHit.value = g.hit;
-  const roll = clamp(-g.vx * .032, -.75, .75); craft.scale.setScalar(.8 * (sz += (g.size - sz) * .12)); craft.position.set(g.x, .42 + g.y + Math.sin(t * 5) * .04 + kick * .05, 0); craft.rotation.set(-g.kickCam * .1, clamp(-g.vx * .012, -.3, .3), roll); craft.update(); craftR.world.set(craft.world); for (let i = 1; i < 16; i += 4) craftR.world[i] *= -1; jets.forEach(j => j.mat.uniforms.uL.value = 1.5 + kick * .9 + g.kickCam * 3.5);
+  const roll = clamp(-g.vx * .032, -.75, .75); craft.scale.setScalar(.8 * (sz += (g.size - sz) * sm(.12))); craft.position.set(g.x, .42 + g.y + Math.sin(t * 5) * .04 + kick * .05, 0); craft.rotation.set(-g.kickCam * .1, clamp(-g.vx * .012, -.3, .3), roll); craft.update(); craftR.world.set(craft.world); for (let i = 1; i < 16; i += 4) craftR.world[i] *= -1; jets.forEach(j => j.mat.uniforms.uL.value = 1.5 + kick * .9 + g.kickCam * 3.5);
   ghosts.forEach((o, i) => { const e = g.ech[i], ok = e && !e.dead && g.b > e.born; o.m.visible = o.t.visible = !!ok; if (!ok) return; const L = lead(e), x = ex(e), x2 = ex(e, .12); o.m.position.set(x, .5, -L); o.m.rotation.z = clamp((x2 - x) * .5, -.7, .7); o.m.scale.setScalar(1.05); const a = o.t.geo.a.position; for (let k = 0; k < TN; k++) { const off = k * .055, z = -(L - 2.2 - off * U), q = ex(e, off); a.setXYZ(k * 2, q, .05, z); a.setXYZ(k * 2 + 1, q, 1.2, z); } a.dirty = true; o.t.mat.uniforms.uF.value = clamp((g.b - e.born) / 3, 0, 1); });
   seam.visible = !!cc && cc.p < 2 && g.wave > 0; if (cc) { seam.position.z = -(cc.a - g.D); seam.mat.uniforms.uA.value = g.wave; }
   // camera
@@ -336,10 +337,10 @@ function draw() {
   cam.fov = 62 + tall * 16 + g.kickCam * 15 + kick * .8 - (g.slow ? 5 : 0);
   // the camera trails the ship, but never by more than the screen is wide enough to show
   const room = Math.max(.15, (Math.tan(cam.fov * Math.PI / 360) * cam.aspect * (7.6 - g.kickCam * 1.6) - 2.15) * .72), lag = clamp(g.x * .2, -room, room); cam.position.set(g.x - lag + n(1.1), 4.1 + n(1.37) + dq * 3 + (mode === 'title' ? -.4 + Math.sin(t * .3) * .6 : 0), 9.6 - g.kickCam * 1.6 + dq * 4 + (mode === 'title' ? 1.5 : 0));
-  if (mode === 'title') cam.position.x += Math.sin(t * .23) * 3.4; { const p = ZONES[mode === 'title' ? (pick === ANY ? (t / 3 | 0) % ZONES.length : pick) : film && film.look !== undefined ? film.look : g.zone === ANY || g.dl ? g.look : g.zone].p, sp = film && film.look !== undefined ? 1 : .06; for (let i = 0; i < 3; i++) { const q = comp.uniforms['uP' + i].value; q.x += (p[i * 3] - q.x) * sp; q.y += (p[i * 3 + 1] - q.y) * sp; q.z += (p[i * 3 + 2] - q.z) * sp; } }
-  bay += ((sheet === 'hangar' ? 1 : 0) - bay) * .12; if (bay > .002) { const a = t * .35, c = cam.position; c.x = lerp(c.x, g.x + Math.sin(a) * 6 + 2, bay); c.y = lerp(c.y, 3.1, bay); c.z = lerp(c.z, 8.6, bay); cam.fov = lerp(cam.fov, 46, bay); }
-  tilt += ((g.roll || 0) - tilt) * .07; { const a = -g.vx * .0032 + n(.8) * .06 + tilt; cam.up.set(Math.sin(a), Math.cos(a), 0); }
-  u.uEye.value += ((mode === 'title' ? 0 : g.eye) - u.uEye.value) * .06; { const q = comp.uniforms.uFx.value, w = mode === 'title' ? NOFX : FX; q.x = w.x; q.w = w.w; q.y += (w.y - q.y) * .08; q.z += (w.z - q.z) * .05; const e = comp.uniforms.uFy.value, f = mode === 'title' ? NOFX : FY; e.x += (f.x - e.x) * .06; e.y += (f.y - e.y) * .05; e.z += (f.z - e.z) * .05; e.w = f.w; }
+  if (mode === 'title') cam.position.x += Math.sin(t * .23) * 3.4; { const p = ZONES[mode === 'title' ? (pick === ANY ? (t / 3 | 0) % ZONES.length : pick) : film && film.look !== undefined ? film.look : g.zone === ANY || g.dl ? g.look : g.zone].p, sp = film && film.look !== undefined ? 1 : sm(.06); for (let i = 0; i < 3; i++) { const q = comp.uniforms['uP' + i].value; q.x += (p[i * 3] - q.x) * sp; q.y += (p[i * 3 + 1] - q.y) * sp; q.z += (p[i * 3 + 2] - q.z) * sp; } }
+  bay += ((sheet === 'hangar' ? 1 : 0) - bay) * sm(.12); if (bay > .002) { const a = t * .35, c = cam.position; c.x = lerp(c.x, g.x + Math.sin(a) * 6 + 2, bay); c.y = lerp(c.y, 3.1, bay); c.z = lerp(c.z, 8.6, bay); cam.fov = lerp(cam.fov, 46, bay); }
+  tilt += ((g.roll || 0) * CALM - tilt) * sm(.07); { const a = -g.vx * .0032 + n(.8) * .06 + tilt; cam.up.set(Math.sin(a), Math.cos(a), 0); }
+  u.uEye.value += ((mode === 'title' ? 0 : g.eye) - u.uEye.value) * sm(.06); { const q = comp.uniforms.uFx.value, w = mode === 'title' ? NOFX : FX; q.x = w.x; q.w = w.w; q.y += (w.y - q.y) * sm(.08); q.z += (w.z * CALM - q.z) * sm(.05); const e = comp.uniforms.uFy.value, f = mode === 'title' ? NOFX : FY; e.x += (f.x - e.x) * sm(.06); e.y += (f.y * CALM - e.y) * sm(.05); e.z += (f.z * CALM - e.z) * sm(.05); e.w = f.w; }
   if (g.bob) cam.position.y += Math.abs(Math.sin(g.b * Math.PI)) * 1.5 * g.bob; cam.look(lerp(g.x - lag - clamp(g.x * .25, -room * 1.25, room * 1.25), g.x, bay), lerp(4.6 + tall * 1.2 - (mode === 'title' ? 5.5 * tall : 0), -.9, bay), lerp(-30, 0, bay));
   if (film) film.shoot(); if (g.fin && mode === 'play') finCam(); if (pose) pose();
   // screen-space lens for your own black hole
@@ -370,7 +371,8 @@ const active = () => MISSIONS.filter((_, i) => !save.done.includes(i)).slice(0, 
 const tally = () => ({ cuts: G.ncut, lights: G.lights, holes: G.holes, laps: G.loop, crushed: G.crushed, near: G.near, wardens: G.wardens, score: Math.floor(G.score), killed: G.killed, chain: G.chainBest, fed: G.fed, clean: G.cleanBest, daily: G.daily ? 1 : 0, zone: G.zone + 1, hard: G.hardW, holo: G.holo });
 const prog = (m, live) => { const now = live ? tally()[m.k] : 0; return m.one ? Math.max(live ? now : save.count['1' + m.k] || 0) : (save.count[m.k] || 0) + now; };
 
-const today = dayName;
+const today = () => mode === 'play' && G.dl ? G.dl.day : dayName(); // a daily in progress stays on the day it started, even past midnight
+const before = day => { const [y, m, d] = day.split('-'); return dayName(new Date(y, m - 1, d - 1)); };
 // today's delivery and its three jobs. Progress starts over when the date changes
 const day = () => { if (save.dm?.day !== today()) { save.dm = { day: today(), c: {}, done: [] }; store(); } return daily(save.dm.day); };
 const jobN = (m, live) => { const c = save.dm.c, now = live ? tally()[m.k] || 0 : 0; return m.one ? Math.max(now, c['1' + m.k] || 0) : (c[m.k] || 0) + now; };
@@ -379,15 +381,15 @@ const show = id => { for (const i of ['title', 'over', 'hangar', 'missions', 'se
 function go(daily) { if (daily !== undefined) isDaily = daily; const D = day(), seed = isDaily ? D.seed : 0;
   save.ship = save.own.includes(save.ship) ? save.ship : 0; wear(save.ship); reset(false, isDaily ? D.zone : pick, seed); if (isDaily) { G.dl = D; G.look = D.look; G.hull = ++G.max; } G.said = new Set(); mode = 'play'; bits.length = 0; hudK = ''; stepI = 0; paused = false; M.sfx.reset(); show(''); document.activeElement?.blur(); keys(); if (G.zone === ANY) { G.pre = save.pre ? 0 : 1; G.preAt = 0; } $('hud').hidden = false; $('msg').className = ''; msgT = 0; held = '';
   if (save.cutOk) flashMsg(isDaily ? D.name : ZONES[G.zone].n + (G.zone < ANY ? '\n' + G.mo.n : ''), 1.5); { const g = G; setTimeout(() => { if (G === g && !g.dead) toast(isDaily ? 'Today: ' + D.twists.map(t => t[0]).join(' and ') : ZONES[g.zone].why); }, 1900); } }
-function end() { mode = 'over'; M.sfx.reset(); const s = Math.floor(G.score), t = tally(), c = save.count, lines = []; let got = Math.round(G.lights * (G.zone === ANY ? 1.5 : G.mo.light));
+function end() { const D = day(); mode = 'over'; M.sfx.reset(); const s = Math.floor(G.score), t = tally(), c = save.count, lines = []; let got = Math.round(G.lights * (G.zone === ANY ? 1.5 : G.mo.light));
   for (const k in t) { c[k] = (c[k] || 0) + t[k]; c['1' + k] = Math.max(c['1' + k] || 0, t[k]); }
   for (const m of active()) if (prog(m) >= m.n) { save.done.push(MISSIONS.indexOf(m)); got += m.r; lines.push(m.t + ' +' + m.r); }
-  const D = day(), jc = save.dm.c; for (const k in t) { jc[k] = (jc[k] || 0) + t[k]; jc['1' + k] = Math.max(jc['1' + k] || 0, t[k]); }
+  const jc = save.dm.c; for (const k in t) { jc[k] = (jc[k] || 0) + t[k]; jc['1' + k] = Math.max(jc['1' + k] || 0, t[k]); }
   D.jobs.forEach((m, i) => { if (!save.dm.done.includes(i) && jobN(m) >= m.n) { save.dm.done.push(i); got += m.r; lines.push(m.t + ' +' + m.r); } });
-  if (G.won && save.won !== D.day) { const y = new Date(); y.setDate(y.getDate() - 1); save.streak = save.won === dayName(y) ? save.streak + 1 : 1; save.won = D.day; got += 100 + 20 * Math.min(10, save.streak); }
+  if (G.won && save.won !== D.day) { save.streak = save.won === before(D.day) ? save.streak + 1 : 1; save.won = D.day; got += 100 + 20 * Math.min(10, save.streak); }
   // single-run missions still to come must be earned from here on
   for (const k in t) delete c['1' + k]; save.light += got; save.echo = Array.from(G.rec);
-  let rec; if (G.daily) { if (save.day !== today()) { save.day = today(); save.dayBest = 0; } rec = s > save.dayBest; if (rec) save.dayBest = s; } else { rec = s > save.best; if (rec) save.best = s; } store();
+  let rec; if (G.daily) { if (save.day !== D.day) { save.day = D.day; save.dayBest = 0; } rec = s > save.dayBest; if (rec) save.dayBest = s; } else { rec = s > save.best; if (rec) save.best = s; } store();
   const w = G.won ? ['Pizza delivered', G.dl.name + ' is done.' + (save.streak > 1 ? ' That’s ' + save.streak + ' days in a row.' : ' A new address opens at midnight.')] : WHY[G.why], z = ZONES[G.zone], sec = Math.round(G.t), nx = active()[0]; if (!G.daily) { const k = key(G.zone, G.md); save.fails[k] = (save.fails[k] || 0) + 1; } store();
   panel(w[0], nf(s), (rec ? 'New best! ' : 'Best ' + nf(G.daily ? save.dayBest : save.best) + '. ') + '+' + nf(got) + ' light.\nYou reached ' + (G.pre ? 'the 5% stage' : z.n + (G.zone < ANY && !G.daily ? ' on ' + G.mo.n : '')) + ' and lasted ' + (sec > 59 ? (sec / 60 | 0) + '\u00a0min\u00a0' : '') + sec % 60 + '\u00a0s.\n' + (G.hits.length ? 'Lives lost to: ' : 'No lives lost') + G.hits.map(k => WHY[k][2]).join(', ') + '.' + (lines.length ? '\nMission done: ' + lines.join(', ') : nx ? '\nMission not done yet: ' + nx.t + ' (' + nf(Math.min(nx.n, prog(nx))) + '/' + nf(nx.n) + ')' : ''), 'Ride again', w[1]); }
 const key = (z, m) => z === ANY ? 30 : z + [10, 0, 20][m];
@@ -400,7 +402,7 @@ function chaos() { const g = G; return director({ G: g, save, fx: g.auto ? new T
   rain: b => { const f = .5 + (b % 5) * .35; for (let i = 0; i < 6; i++) g.coins.push({ d: g.D + 170 + i * 3.6, x: Math.sin(b * f + i * f / 6) * 5.4 * (i % 2 && b % 3 === 0 ? -1 : 1), s: rnd() }); },
   crowd: () => { const r = Array.from(g.rec); g.ech = [0, 1, 2].map(i => ({ rec: r.map((x, k) => clamp(x + Math.sin(k * .05 + i * 2) * 4, -6.5, 6.5)), i, born: g.b, soft: 0 })); } }); }
 let after = null; function warn(f) { save.fails ||= {}; after = f || null; if (!f) paused = true; $('hud').hidden = true; show('warn'); M.sfx.any('whisper', .8); }
-function pause(auto) { if (mode !== 'play' || paused || G.dead) return; if (G.war) { if (auto !== true) G.war.ask(); return; } paused = true; G.q.stop = (G.q.stop || 0) + 1; navigator.vibrate?.(0); buzzEnd = 0; M.sfx.engine(0, 1, 0); panel('Paused', nf(G.score), active().map(m => m.t + ' (' + nf(Math.min(m.n, prog(m, true))) + '/' + nf(m.n) + ')').join('\n'), 'Keep riding'); }
+function pause(auto) { if (mode !== 'play' || paused || G.dead) return; if (G.war) { if (auto !== true) G.war.ask(); return; } paused = true; if (auto !== true) G.q.stop = (G.q.stop || 0) + 1; navigator.vibrate?.(0); buzzEnd = 0; M.sfx.engine(0, 1, 0); panel('Paused', nf(G.score), active().map(m => m.t + ' (' + nf(Math.min(m.n, prog(m, true))) + '/' + nf(m.n) + ')').join('\n'), 'Keep riding'); }
 function menu() { if (!open(pick)) pick = save.reach; G?.c?.stop(); $('tut').hidden = true; mode = 'title'; paused = false; reset(true); G.menu = 1; G.gen = 0; stepI = 0; wear(save.ship); show('title'); $('hud').hidden = true; label(); }
 const open = z => z <= save.reach || save.any > 1 || z === ANY && !!save.any, hop = d => clamp(pick + d, 0, ANY); // any: 1 opens the last stage, 2 opens them all
 function label() { const ok = open(pick); $('zn').textContent = ZONES[pick].n; $('ride').disabled = !ok; $('zs').textContent = !ok ? 'Locked. Beat the Warden in ' + ZONES[pick - 1].n + ', or solve its riddle.' : (pick === ANY ? 'Last stage. Best ' + nf(save.best) : 'Stage ' + (pick + 1) + '. ' + MODES[save.mode].d); $('zl').disabled = !pick; $('zr').disabled = hop(1) === pick; $('zq').textContent = !ok ? ZONES[pick].why + '.' : save.tut ? (pick === ANY ? 'No modes here. It’s literally anything. ' : '') + riddle(pick, save.mode) : ''; $('modes').hidden = !save.tut || pick === ANY || !ok; [...$('modes').children].forEach((b, i) => { const ok = (save.clear[pick] || []).includes(i); b.textContent = MODES[i].n + (ok ? ' ✓' : ''); b.setAttribute('aria-pressed', i === save.mode); }); for (const e of [$('zones'), $('versus'), document.querySelector('nav')]) e.hidden = !save.tut; $('ride').textContent = !ok ? 'Locked' : save.tut ? 'Ride' : 'Start'; $('daily').textContent = save.won === today() ? 'Daily ✓' : 'Daily'; }
@@ -412,7 +414,7 @@ function openSheet(id) { show(id); bank(); if (id === 'hangar') { look = save.sh
 function opts() { $('help').textContent = pc ? 'Move the mouse or press A and D to steer. Click or press W to cut. Right-click or press S for a black hole. Esc pauses.' : 'Drag to steer. Flick up to cut. Flick down for a black hole when the bar is full.'; const o = $('opts'); o.textContent = ''; const row = (n, v, f) => { const b = document.createElement('button'), s = document.createElement('b'); b.textContent = n; s.textContent = v; b.append(s); b.onclick = () => { f(); store(); M.sfx.tap(); opts(); }; o.append(b); };
   row('Sound', save.mute ? 'Off' : 'On', () => { save.mute = !save.mute; M.setMute(save.mute); }); row('Music', save.quiet ? 'Off' : 'On', () => { save.quiet = !save.quiet; }); row('Soundtrack', save.track ? M.TRACKS[save.track] : 'Changes by zone', () => { save.track = (save.track + 1) % M.TRACKS.length; }); if (navigator.vibrate) row('Vibration', save.still ? 'Off' : save.hard ? 'Strong' : 'Normal', () => { if (save.still) save.still = save.hard = false; else if (!save.hard) save.hard = true; else { save.still = true; navigator.vibrate(0); } buzz([40, 50, 90]); });
   if (open(ANY)) row('Jump scares', save.scare ? 'On' : 'Off', () => { save.scare = !save.scare; });
-  row('How to play', 'Show me', teach); row('Story', 'Watch', () => story(menu)); row('Steering', { .75: 'Slow', 1: 'Normal', 1.35: 'Fast' }[save.sens], () => { save.sens = { .75: 1, 1: 1.35, 1.35: .75 }[save.sens]; }); row('Graphics', ['Auto', 'Battery saver', 'Maximum'][save.gfx], () => { save.gfx = (save.gfx + 1) % 3; fit(); }); }
+  row('How to play', 'Show me', teach); row('Story', 'Watch', () => story(menu)); row('Steering', { .75: 'Slow', 1: 'Normal', 1.35: 'Fast' }[save.sens] || 'Custom', () => { save.sens = { .75: 1, 1: 1.35, 1.35: .75 }[save.sens] || 1; }); row('Graphics', ['Auto', 'Battery saver', 'Maximum'][save.gfx], () => { save.gfx = (save.gfx + 1) % 3; fit(); }); }
 const tap = (id, f) => { $(id).onclick = () => { M.wake(); M.sfx.tap(); f(); }; };
 for (const [id, v] of [['wy', true], ['wn', false]]) tap(id, () => { save.scare = v; store(); show(''); if (after) after(); else { paused = false; $('hud').hidden = false; } });
 [...$('modes').children].forEach((b, i) => b.onclick = () => { M.wake(); M.sfx.tap(); save.mode = i; store(); label(); });
@@ -441,7 +443,7 @@ const jobRow = (l, m, p, done) => { const li = document.createElement('li'), a =
 function dayUI() {
   const D = day(), l = $('dl'), n = new Date(), left = Math.ceil((new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n) / 6e4); l.textContent = ''; $('dn').textContent = D.name;
   $('dt').textContent = `Today’s address: ${ZONES[D.zone].n}, with ${D.twists.map(t => t[0]).join(' and ')}. Beat the Warden to deliver.`; D.jobs.forEach((m, i) => jobRow(l, m, jobN(m), save.dm.done.includes(i)));
-  $('db').textContent = (save.won === D.day ? 'Delivered. ' : '') + (save.day === D.day && save.dayBest ? 'Best today ' + nf(save.dayBest) + '. ' : '') + (save.streak > 1 && save.won ? save.streak + ' day streak. ' : '') + `New one in ${left / 60 | 0} h ${left % 60} min.`; show('day');
+  $('db').textContent = (save.won === D.day ? 'Delivered. ' : '') + (save.day === D.day && save.dayBest ? 'Best today ' + nf(save.dayBest) + '. ' : '') + (save.streak > 1 && [D.day, before(D.day)].includes(save.won) ? save.streak + ' day streak. ' : '') + `New one in ${left / 60 | 0} h ${left % 60} min.`; show('day');
 }
 // ---- sharing: a picture made on the spot, plus the text ----
 let shot = null;
@@ -483,7 +485,7 @@ $('score').addEventListener('pointerdown', e => { e.stopPropagation(); if (mode 
 // ---- the story: played by the game's own engine, so it costs no download ----
 function story(then) {
   reset(false); G.menu = 1; G.cuts = 3; wear(0); mode = 'story'; paused = false; bits.length = 0; stepI = 0; M.sfx.reset(); show(''); $('hud').hidden = true; $('msg').className = ''; msgT = 0; document.activeElement?.blur(); save.story = 1; store();
-  const el = $('film'), cap = $('fc'), logo = el.querySelector('h1'), set = (p, l, fov = 62, roll = 0) => { cam.fov = fov + (cam.aspect < .8 ? 10 : 0); cam.position.set(...p); cam.up.set(Math.sin(roll), Math.cos(roll), 0); cam.look(...l); };
+  const el = $('film'), cap = $('fc'), logo = el.querySelector('h1'), set = (p, l, fov = 62, roll = 0) => { cam.fov = fov + (cam.aspect < .8 ? 10 : 0); cam.position.set(...p); cam.up.set(Math.sin(roll * CALM), Math.cos(roll * CALM), 0); cam.look(...l); };
   const every = (f, n) => { const k = Math.floor(f.s / n); if (k !== f.k) { f.k = k; return true; } };
   const box = () => { put(blocks, G.x, 1.22, .55, 0, .2, 0, 1.1, .2, 1.1, [.5, .33, .16], .5); const e = $('fp'), [a, b] = cam.project(G.x, 1.5, .55); e.style.visibility = i === 8 || i === 9 ? 'visible' : 'hidden'; e.style.translate = `calc(${(a * .5 + .5) * W}px - 50%) calc(${(.5 - b * .5) * H}px - 100%)`; };   // the pizza
   const slab = () => { G.cityCut = { a: G.D + U * (1.5 + rnd() * 2), p: 0 }; G.wave = 1; G.shake = 1; M.sfx.cut(); buzz(60); };
@@ -561,7 +563,7 @@ function aid() {
   if (q.hud) { const r = $(q.hud[0]).getBoundingClientRect(); if (q.hud[0] === 'hull') put(r.right + 10, r.top + r.height / 2, q.hud[1], 'left'); else put((r.left + r.right) / 2, r.top - 6, q.hud[1], ''); }
   for (; n < marks.length; n++) marks[n].style.visibility = 'hidden';
 }
-function teach() { pick = 0; isDaily = false; wear(0); reset(false); G.ship = SHIPS[0]; G.hull = G.max = 3; G.md = 0; G.mo = MODES[0]; G.ech = []; G.tut = { i: -1, s: {}, at: 0, hit: 0 }; G.said = new Set(MISSIONS); mode = 'play'; bits.length = 0; hudK = ''; stepI = 0; paused = false; M.sfx.reset(); show(''); document.activeElement?.blur(); keys(); $('hud').hidden = false; $('msg').className = ''; msgT = 0; held = ''; lesson(0); }
+function teach() { isDaily = false; wear(0); reset(false); G.ship = SHIPS[0]; G.hull = G.max = 3; G.md = 0; G.mo = MODES[0]; G.ech = []; G.tut = { i: -1, s: {}, at: 0, hit: 0 }; G.said = new Set(MISSIONS); mode = 'play'; bits.length = 0; hudK = ''; stepI = 0; paused = false; M.sfx.reset(); show(''); document.activeElement?.blur(); keys(); $('hud').hidden = false; $('msg').className = ''; msgT = 0; held = ''; lesson(0); }
 const tutSlow = () => { const s = STEPS[G.tut.i]; return !!(s && s.slow && s.slow(G.tut.s)); };
 function lesson(i) { const u = G.tut, o = STEPS[i], e = $('tut'); if (u.i >= 0) STEPS[u.i].off?.(); u.i = i; u.s = {}; u.at = G.b; u.done = 0; e.hidden = false; e.children[0].textContent = o.end ? o.t : `${i + 1} of ${STEPS.length - 1}: ${o.t}`; e.className = o.end ? 'end' : ''; e.children[1].textContent = Array.isArray(o.m) ? o.m[pc ? 1 : 0] : o.m; e.children[2].style.setProperty('--f', '0%'); e.children[2].hidden = !!o.end; e.children[3].hidden = !o.end; o.on?.(u.s); if (o.end) { G.haz = []; G.boss = null; if (pc) e.children[3].focus(); } }
 function tutor() { const u = G.tut, o = STEPS[u.i]; if (!o || o.end) return; if (u.done) { if (G.b > u.done) lesson(u.i + 1); return; } const p = clamp(o.run(u.s), 0, 1); $('tut').children[2].style.setProperty('--f', p * 100 + '%'); if (p >= 1 && G.b - u.at > 4) { u.done = G.b + 1.6; M.sfx.full(); buzz(30); $('tut').children[1].textContent = 'Nice, that’s it.'; } }
@@ -585,10 +587,12 @@ const drive = dt => { if (held2.size === 1) G.tx = clamp(G.tx + [...held2][0] * 
 
 let pid = null, px = 0, tr = [], lock = 0;
 cv.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; e.preventDefault(); M.wake(); pid = e.pointerId; px = e.clientX; tr = [[e.timeStamp, e.clientX, e.clientY]]; lock = 0; });
-addEventListener('pointermove', e => { if (e.pointerId !== pid || mode !== 'play' || paused) return; for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) tr.push([q.timeStamp, q.clientX, q.clientY]); const n = e.timeStamp; while (tr.length > 2 && n - tr[0][0] > 130) tr.shift();
+addEventListener('pointermove', e => { if (pid === null && e.target === cv && e.pointerType !== 'mouse' && e.buttons) { pid = e.pointerId; px = e.clientX; tr = [[e.timeStamp, e.clientX, e.clientY]]; } // another finger is still down: it takes over
+  if (e.pointerId !== pid || mode !== 'play' || paused) return; for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) tr.push([q.timeStamp, q.clientX, q.clientY]); const n = e.timeStamp; while (tr.length > 2 && n - tr[0][0] > 130) tr.shift();
   const dx = e.clientX - px; px = e.clientX; const vx = e.clientX - tr[0][1], vy = e.clientY - tr[0][2], flick = Math.abs(vy) > 22 && Math.abs(vy) > Math.abs(vx) * 1.3;
+  const o = [...tr].reverse().find(q => n - q[0] >= 16) || tr[0], fast = Math.abs(e.clientY - o[2]) > (n - o[0]) * .9; // a quick flick counts sooner than a slow one
   if (!flick) G.tx = clamp(G.tx + dx * flip() * 16.5 * save.sens / Math.min(W, 520), -6.9, 6.9);
-  if (flick && Math.abs(vy) > 38 && n > lock) { lock = n + 260; tr = [[n, e.clientX, e.clientY]]; if (vy < 0) push(); else pull(); } });
+  if (flick && Math.abs(vy) > (fast ? 26 : 38) && n > lock) { lock = n + 260; tr = [[n, e.clientX, e.clientY]]; if (vy < 0) push(); else pull(); } });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerId === pid) pid = null; });
 for (const n of ['pointerup', 'touchend', 'click']) addEventListener(n, M.wake);
 for (const n of ['contextmenu', 'gesturestart']) document.addEventListener(n, e => e.preventDefault()); document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
@@ -598,10 +602,11 @@ const boss0 = () => G.boss.b0 ||= Math.ceil(G.b / 4) * 16;
 let stepI = 0; function pump() { if (!M.ac || M.ac.state !== 'running' || paused) return; const r = G.bpm / 60 * G.ts, now = M.ac.currentTime; if (film) { if (!save.quiet) film.score(now); return; } if (stepI / 4 < G.b - .5 || stepI / 4 > G.b + 2) stepI = Math.ceil(G.b * 4); while (stepI / 4 < G.b + .12 * r) { if (!save.quiet) { const own = save.track > 0 && save.track < M.TRACKS.length, menuOn = mode !== 'play', boss = G.boss && !G.boss.dead; M.step(menuOn ? stepI : stepI - (boss ? boss0() : G.zb * 4), Math.max(now, now + (stepI / 4 - G.b) / r), { track: menuOn ? 0 : own ? save.track : G.tut ? 1 : G.zone === ANY ? G.pre ? 6 : G.trk : boss ? 6 : G.daily && G.dl?.seed % 3 === 0 ? 7 : G.zone > 4 ? G.zone + 4 : 1 + G.zone, s: 15 / G.bpm, calm: !menuOn && (G.b < 8 && !save.cutOk || G.slow) }); }; stepI++; } }
 let lastDraw = 0, last = 0, fr = 0, loaded = false, slowN = 0, avg = 16;
 function tick(ms) { requestAnimationFrame(tick); const raw = ms - last, d = Math.min(.05, raw / 1000); last = ms; if (window.HOLD || document.hidden) return;
-  if (!paused) { drive(d); update(d); if (mode === 'play' && (G.dead > 1.7 && !G.war || G.won)) end(); hud(d); pump(); if (++fr % 4 === 0) M.sfx.engine(mode === 'play' && !G.dead ? 1 : 0, G.bpm / 126 * G.ts + G.kickCam, G.vx); const cap = G.fps || (mode === 'over' ? 30 : 0); if (!cap || ms - lastDraw > 1000 / cap - 4) { lastDraw = ms; draw(); } }
+  if (!paused) { drive(d); update(d); if (mode === 'play' && (G.dead > 1.7 && !G.war || G.won)) end(); hud(d); pump(); if (++fr % 4 === 0) M.sfx.engine(mode === 'play' && !G.dead ? 1 : 0, G.bpm / 126 * G.ts + G.kickCam, G.vx); const cap = G.fps || (mode === 'over' ? 30 : 0); if (!cap || ms - lastDraw > 1000 / cap - 4) { ft = clamp((ms - lastDraw) * .06, .1, 6); lastDraw = ms; draw(); } }
   if (!loaded) { loaded = true; $('load').hidden = true; $('menu').hidden = false; } if (raw < 200) { avg = avg * .95 + raw * .05; if (++slowN > 80 && avg > 21 && scale > .5 && !save.gfx) { scale *= .84; slowN = 0; avg = 16; fit(); } } }
 document.addEventListener('click', e => { if (e.target.closest('button')) buzz(14, 1); });
-M.setMute(save.mute); fit(); for (const m of list) { if (m.im) m.mat.inst = 1; gl.prog(m.mat); } keys(); menu();
+// start every shader before waiting for any, so the browser compiles them side by side
+M.setMute(save.mute); fit(); for (const m of list) if (m.im) m.mat.inst = 1; { const all = [...list.map(m => m.mat), bright, blur, comp]; all.forEach(m => gl.build(m)); all.forEach(m => gl.prog(m)); } keys(); menu();
 M.render();
 if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === '127.0.0.1') navigator.serviceWorker?.register('sw.js').catch(() => {});
 // a new version is ready: switch to it now if nobody is playing

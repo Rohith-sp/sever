@@ -184,7 +184,7 @@ const duck = (depth, hold, back) => { const g = dry.gain, t = now(); g.cancelSch
 const filt = (f, k, at = 0) => { const p = lp.frequency, t = now() + at; if (!at) p.cancelScheduledValues(t); p.setTargetAtTime(f, t, k); };
 const play = (n, v, o) => on() && shot(n, now(), v, o);
 export const sfx = {
-  hush(v) { if (ac) { trimmed = v; pump.gain.cancelScheduledValues(now()); } },
+  hush(v) { if (!ac || trimmed === v) return; trimmed = v; pump.gain.cancelScheduledValues(now()); pump.gain.setValueAtTime(1, now()); }, // called every frame: only a change may clear the dips that kick() has scheduled
   orb(x) { if (!on()) return; const t = now(); run = t - runT < .6 ? Math.min(run + 1, 11) : 0; runT = t; play('orb', .34, { rate: 2 ** ([0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24, 27][run] / 12 - .5), pan: x / 9 }); },
   cut() { if (!on()) return; play('cut', 1); duck(.18, .3, .22); filt(300, .05); filt(18000, .3, .35); },
   open() { if (!on()) return; play('hole', .9); duck(.4, .5, .5); filt(620, .25); },
