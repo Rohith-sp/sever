@@ -15,10 +15,10 @@ const ANY = ZONES.length - 1; // the number of the last stage, Anything
 // a save that was edited or damaged must never stop the game from opening
 const FRESH = {}, tidy = d => {
   for (const k in FRESH) if (FRESH[k] !== null && (typeof d[k] !== typeof FRESH[k] || Array.isArray(d[k]) !== Array.isArray(FRESH[k]) || d[k] === null || typeof d[k] === 'number' && !Number.isFinite(d[k]))) d[k] = structuredClone(FRESH[k]);
-  d.reach = clamp(d.reach | 0, 0, ANY); d.mode = clamp(d.mode | 0, 0, 2); d.gfx = clamp(d.gfx | 0, 0, 2); d.track = clamp(d.track | 0, 0, M.TRACKS.length - 1); d.light = Math.max(0, d.light); d.sens = clamp(d.sens, .5, 2); d.own = d.own.filter(i => SHIPS[i]); if (!d.own.includes(0)) d.own.push(0); if (!SHIPS[d.ship]) d.ship = 0;
+  d.reach = clamp(d.reach | 0, 0, ANY); d.mode = clamp(d.mode | 0, 0, 2); d.gfx = clamp(d.gfx | 0, 0, 4); if (![0, 30, 60].includes(d.cap)) d.cap = 0; if (typeof d.calm !== 'boolean') d.calm = null; d.auto = d.auto && clamp(d.auto, .5, 1); d.track = clamp(d.track | 0, 0, M.TRACKS.length - 1); d.light = Math.max(0, d.light); d.sens = clamp(d.sens, .5, 2); d.own = d.own.filter(i => SHIPS[i]); if (!d.own.includes(0)) d.own.push(0); if (!SHIPS[d.ship]) d.ship = 0;
   if (d.echo && !(Array.isArray(d.echo) && d.echo.length === LOOP * REC && d.echo.every(Number.isFinite))) d.echo = null; if (d.dm && !(d.dm.c && Array.isArray(d.dm.done))) d.dm = null;
 };
-const save = (() => { let d = { best: 0, echo: null, mute: false, cutOk: 0, holeOk: 0, light: 0, own: [0], ship: 0, reach: 0, count: {}, done: [], day: '', dayBest: 0, quiet: false, track: 0, any: 0, v: 2, scare: null, tut: 0, mode: 0, clear: {}, pre: 0, found: [], story: 0, aid: [0, 0], dm: null, won: '', streak: 0, fails: {}, still: false, hard: false, sens: 1, gfx: 0 }; Object.assign(FRESH, structuredClone(d)); try { const old = JSON.parse(localStorage.sever4 || '{}') || {};
+const save = (() => { let d = { best: 0, echo: null, mute: false, cutOk: 0, holeOk: 0, light: 0, own: [0], ship: 0, reach: 0, count: {}, done: [], day: '', dayBest: 0, quiet: false, track: 0, any: 0, v: 2, scare: null, tut: 0, mode: 0, clear: {}, pre: 0, found: [], story: 0, aid: [0, 0], dm: null, won: '', streak: 0, fails: {}, still: false, hard: false, sens: 1, gfx: 0, soft: false, cap: 0, calm: null, fps: false, auto: 0 }; Object.assign(FRESH, structuredClone(d)); try { const old = JSON.parse(localStorage.sever4 || '{}') || {};
   if (old.tut !== undefined && !old.v) { if (old.reach === 5) old.any = 1; if (Array.isArray(old.found)) old.found = old.found.map(k => k === 5 ? 30 : k); if (old.fails?.[5]) { old.fails[30] = old.fails[5]; delete old.fails[5]; } } // before the five extra stages, Anything was number 5
   Object.assign(d, old); d.v = 2; tidy(d); for (const k of ['sever3', 'sever2', 'sever', 'peekabruh', 'thumbra']) localStorage.removeItem(k); } catch (e) {} return d; })();
 // Text starts large and steps down only until the screen's content fits, so every phone gets the biggest type it can hold.
@@ -293,14 +293,19 @@ const put = (m, x, y, z, rx, ry, rz, sx, sy, sz, c, k = 1) => { const i = m.coun
 const done = m => { m.im.dirty = m.ic.dirty = true; if (m.twin) m.twin.count = m.count; };
 
 // start modest on small devices, then let measured frame times decide
-let W, H, scale = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3 ? .72 : 1, rt, a1, a2, b1, b2;
+const START = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3 ? .72 : 1;
+let W, H, scale = save.auto ? Math.min(1, save.auto / .84) : START, rt, a1, a2, b1, b2;
 const pm = (f, un) => new T.Material(X.quadV, f, un, { depthTest: false, depthWrite: false, side: T.DoubleSide });
 const bright = pm(X.brightF, { a: { value: null }, px: { value: new T.Vector2() } }), blur = pm(X.blurF, { a: { value: null }, px: { value: new T.Vector2() } });
 const comp = pm(X.compF, { a: { value: null }, b1: { value: null }, b2: { value: null }, uAsp: { value: 1 }, uCh: { value: 0 }, uSp: { value: 0 }, uFl: { value: 0 }, uT: u.uT, uDark: { value: 0 }, uWave: { value: 0 }, uL: { value: new T.Vector4() }, uFx: { value: new T.Vector4() }, uFy: { value: new T.Vector4() }, uP0: { value: new T.Vector3(1, 0, 0) }, uP1: { value: new T.Vector3(0, 1, 0) }, uP2: { value: new T.Vector3(0, 0, 1) } });
-function fit(fw, fh) { W = fw || innerWidth; H = fh || innerHeight; const d = fw ? 1 : Math.min(devicePixelRatio || 1, save.gfx === 2 ? 2 : 1.45, Math.sqrt((save.gfx === 2 ? 5e6 : 1.9e6) / (innerWidth * innerHeight))) * (save.gfx === 1 ? .6 : save.gfx === 2 ? 1 : scale), w = Math.round(W * d), h = Math.round(H * d); cv.width = w; cv.height = h; [rt, a1, a2, b1, b2].forEach(t => t && gl.free(t)); const mk = (k, s) => gl.target(Math.max(2, w / k | 0), Math.max(2, h / k | 0), k === 1, s); rt = mk(1, 2); a1 = mk(4); a2 = mk(4); b1 = mk(12); b2 = mk(12); cam.aspect = W / H; comp.uniforms.uAsp.value = W / H; }
+// saves store the position, so new levels go at the end. d: sharpest pixel ratio, px: most pixels, k: share of that, aa: edge smoothing
+const QUALITY = [{ n: 'Auto', d: 1.45, px: 1.9e6, aa: 2 }, { n: 'Battery saver', d: 1.45, px: 1.9e6, k: .6, aa: 2 }, { n: 'Maximum', d: 2, px: 5e6, k: 1, aa: 4 }, { n: 'Balanced', d: 1.45, px: 1.9e6, k: .8, aa: 2 }, { n: 'High', d: 1.75, px: 3e6, k: 1, aa: 4 }];
+const ratio = q => Math.min(devicePixelRatio || 1, q.d, Math.sqrt(q.px / (innerWidth * innerHeight))) * (q.k || scale);
+const levels = () => [0, 1, 3, 4, 2].filter(i => i !== 4 || save.gfx === 4 || ratio(QUALITY[2]) > ratio(QUALITY[4]) * 1.05); // on a screen where High and Maximum come out the same, only Maximum is offered
+function fit(fw, fh) { W = fw || innerWidth; H = fh || innerHeight; const d = fw ? 1 : ratio(QUALITY[save.gfx]), w = Math.round(W * d), h = Math.round(H * d); cv.width = w; cv.height = h; [rt, a1, a2, b1, b2].forEach(t => t && gl.free(t)); const mk = (k, s) => gl.target(Math.max(2, w / k | 0), Math.max(2, h / k | 0), k === 1, s); rt = mk(1, QUALITY[save.gfx].aa); a1 = mk(4); a2 = mk(4); b1 = mk(12); b2 = mk(12); cam.aspect = W / H; comp.uniforms.uAsp.value = W / H; }
 const pass = (m, src, dst, x, y) => { if (m !== comp) { m.uniforms.a.value = src; m.uniforms.px.value.set(x, y); } gl.pass(m, dst, cv.width, cv.height); };
 
-const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches ? .25 : 1; let pose = null, film = null, tilt = 0, bay = 0, sheet = '', pick = save.reach;
+let CALM = 1; const calm = () => { CALM = save.calm ?? matchMedia('(prefers-reduced-motion: reduce)').matches ? .25 : 1; }; calm(); let pose = null, film = null, tilt = 0, bay = 0, sheet = '', pick = save.reach;
 let ft = 1; const sm = k => 1 - (1 - k) ** ft; // smoothing per frame at 60 Hz, corrected by tick() for the real frame time
 let sz = 1; const FX = new T.Vector4(), FY = new T.Vector4(), NOFX = new T.Vector4();
 function draw() {
@@ -411,10 +416,27 @@ const bank = () => document.querySelectorAll('.bank').forEach(e => e.textContent
 function openSheet(id) { show(id); bank(); if (id === 'hangar') { look = save.ship; bayUI(); }
   if (id === 'missions') { const l = $('ml'); l.textContent = ''; for (const m of active()) { const li = document.createElement('li'), a = document.createElement('span'), r = document.createElement('em'), bar = document.createElement('i'), p = Math.min(m.n, prog(m)); a.textContent = m.t; r.textContent = '+' + m.r; bar.style.setProperty('--f', p / m.n * 100 + '%'); li.append(a, r, bar); l.append(li); } if (!l.children.length) l.innerHTML = '<li>Every mission is done.</li>'; }
   if (id === 'settings') opts(); }
-function opts() { $('help').textContent = pc ? 'Move the mouse or press A and D to steer. Click or press W to cut. Right-click or press S for a black hole. Esc pauses.' : 'Drag to steer. Flick up to cut. Flick down for a black hole when the bar is full.'; const o = $('opts'); o.textContent = ''; const row = (n, v, f) => { const b = document.createElement('button'), s = document.createElement('b'); b.textContent = n; s.textContent = v; b.append(s); b.onclick = () => { f(); store(); M.sfx.tap(); opts(); }; o.append(b); };
-  row('Sound', save.mute ? 'Off' : 'On', () => { save.mute = !save.mute; M.setMute(save.mute); }); row('Music', save.quiet ? 'Off' : 'On', () => { save.quiet = !save.quiet; }); row('Soundtrack', save.track ? M.TRACKS[save.track] : 'Changes by zone', () => { save.track = (save.track + 1) % M.TRACKS.length; }); if (navigator.vibrate) row('Vibration', save.still ? 'Off' : save.hard ? 'Strong' : 'Normal', () => { if (save.still) save.still = save.hard = false; else if (!save.hard) save.hard = true; else { save.still = true; navigator.vibrate(0); } buzz([40, 50, 90]); });
-  if (open(ANY)) row('Jump scares', save.scare ? 'On' : 'Off', () => { save.scare = !save.scare; });
-  row('How to play', 'Show me', teach); row('Story', 'Watch', () => story(menu)); row('Steering', { .75: 'Slow', 1: 'Normal', 1.35: 'Fast' }[save.sens] || 'Custom', () => { save.sens = { .75: 1, 1: 1.35, 1.35: .75 }[save.sens] || 1; }); row('Graphics', ['Auto', 'Battery saver', 'Maximum'][save.gfx], () => { save.gfx = (save.gfx + 1) % 3; fit(); }); }
+let tab = 0; function opts() { $('help').textContent = pc ? 'Move the mouse or press A and D to steer. Click or press W to cut. Right-click or press S for a black hole. Esc pauses.' : 'Drag to steer. Flick up to cut. Flick down for a black hole when the bar is full.'; const o = $('opts'); o.textContent = ''; const row = (n, v, f) => { const b = document.createElement('button'), s = document.createElement('b'); b.textContent = n; s.textContent = v; b.append(s); b.onclick = () => { f(); store(); M.sfx.tap(); opts(); }; o.append(b); };
+  [...$('tabs').children].forEach((b, i) => b.setAttribute('aria-pressed', i === tab)); if (tab === 2) $('help').textContent = '';
+  if (tab === 0) {
+    row('Steering', { .75: 'Slow', 1: 'Normal', 1.35: 'Fast' }[save.sens] || 'Custom', () => { save.sens = { .75: 1, 1: 1.35, 1.35: .75 }[save.sens] || 1; });
+    if (navigator.vibrate) row('Vibration', save.still ? 'Off' : save.hard ? 'Strong' : 'Normal', () => { if (save.still) save.still = save.hard = false; else if (!save.hard) save.hard = true; else { save.still = true; navigator.vibrate(0); } buzz([40, 50, 90]); });
+    if (open(ANY)) row('Jump scares', save.scare ? 'On' : 'Off', () => { save.scare = !save.scare; });
+    row('How to play', 'Show me', teach); row('Story', 'Watch', () => story(menu));
+  } else if (tab === 1) {
+    const q = levels(), hz = Math.round(1000 / fastest), caps = hz > 66 ? [0, 60, 30] : [0, 30], turn = (l, v) => l[(l.indexOf(v) + 1) % l.length];
+    row('Quality', QUALITY[save.gfx].n, () => { save.gfx = turn(q, save.gfx); if (!save.gfx) { save.auto = 0; scale = START; } slowN = 0; fit(); });
+    row('Frame rate', save.cap ? 'Up to ' + save.cap : 'Full', () => { save.cap = turn(caps, save.cap); });
+    row('Motion', CALM < 1 ? 'Reduced' : 'Full', () => { save.calm = CALM === 1; calm(); });
+    row('Show frame rate', save.fps ? 'On' : 'Off', () => { save.fps = !save.fps; });
+    if (document.fullscreenEnabled) row('Full screen', document.fullscreenElement ? 'On' : 'Off', () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' })).catch(() => {}); });
+    $('help').textContent = `Drawing ${cv.width} × ${cv.height} pixels. ` + (save.gfx ? 'If it stutters, pick a lower quality or Auto.' : 'Auto lowers this if your device can’t keep up.');
+  } else {
+    row('Sound', save.mute ? 'Off' : 'On', () => { save.mute = !save.mute; M.setMute(save.mute); });
+    row('Music', save.quiet ? 'Off' : save.soft ? 'Quiet' : 'Normal', () => { if (save.quiet) save.quiet = save.soft = false; else if (!save.soft) save.soft = true; else save.quiet = true; M.setSoft(save.soft); });
+    row('Soundtrack', save.track ? M.TRACKS[save.track] : 'Changes by zone', () => { save.track = (save.track + 1) % M.TRACKS.length; });
+  } }
+[...$('tabs').children].forEach((b, i) => { b.onclick = () => { tab = i; M.sfx.tap(); opts(); }; }); document.addEventListener('fullscreenchange', () => { if (sheet === 'settings') opts(); });
 const tap = (id, f) => { $(id).onclick = () => { M.wake(); M.sfx.tap(); f(); }; };
 for (const [id, v] of [['wy', true], ['wn', false]]) tap(id, () => { save.scare = v; store(); show(''); if (after) after(); else { paused = false; $('hud').hidden = false; } });
 [...$('modes').children].forEach((b, i) => b.onclick = () => { M.wake(); M.sfx.tap(); save.mode = i; store(); label(); });
@@ -600,13 +622,15 @@ document.addEventListener('visibilitychange', () => { G.war?.hidden(document.hid
 
 const boss0 = () => G.boss.b0 ||= Math.ceil(G.b / 4) * 16;
 let stepI = 0; function pump() { if (!M.ac || M.ac.state !== 'running' || paused) return; const r = G.bpm / 60 * G.ts, now = M.ac.currentTime; if (film) { if (!save.quiet) film.score(now); return; } if (stepI / 4 < G.b - .5 || stepI / 4 > G.b + 2) stepI = Math.ceil(G.b * 4); while (stepI / 4 < G.b + .12 * r) { if (!save.quiet) { const own = save.track > 0 && save.track < M.TRACKS.length, menuOn = mode !== 'play', boss = G.boss && !G.boss.dead; M.step(menuOn ? stepI : stepI - (boss ? boss0() : G.zb * 4), Math.max(now, now + (stepI / 4 - G.b) / r), { track: menuOn ? 0 : own ? save.track : G.tut ? 1 : G.zone === ANY ? G.pre ? 6 : G.trk : boss ? 6 : G.daily && G.dl?.seed % 3 === 0 ? 7 : G.zone > 4 ? G.zone + 4 : 1 + G.zone, s: 15 / G.bpm, calm: !menuOn && (G.b < 8 && !save.cutOk || G.slow) }); }; stepI++; } }
-let lastDraw = 0, last = 0, fr = 0, loaded = false, slowN = 0, avg = 16;
+let lastDraw = 0, drawn = 0, shots = 0, shotT = 0, fastest = 16.9, last = 0, fr = 0, loaded = false, slowN = 0, avg = 16;
 function tick(ms) { requestAnimationFrame(tick); const raw = ms - last, d = Math.min(.05, raw / 1000); last = ms; if (window.HOLD || document.hidden) return;
-  if (!paused) { drive(d); update(d); if (mode === 'play' && (G.dead > 1.7 && !G.war || G.won)) end(); hud(d); pump(); if (++fr % 4 === 0) M.sfx.engine(mode === 'play' && !G.dead ? 1 : 0, G.bpm / 126 * G.ts + G.kickCam, G.vx); const cap = G.fps || (mode === 'over' ? 30 : 0); if (!cap || ms - lastDraw > 1000 / cap - 4) { ft = clamp((ms - lastDraw) * .06, .1, 6); lastDraw = ms; draw(); } }
-  if (!loaded) { loaded = true; $('load').hidden = true; $('menu').hidden = false; } if (raw < 200) { avg = avg * .95 + raw * .05; if (++slowN > 80 && avg > 21 && scale > .5 && !save.gfx) { scale *= .84; slowN = 0; avg = 16; fit(); } } }
+  if (!paused) { drive(d); update(d); if (mode === 'play' && (G.dead > 1.7 && !G.war || G.won)) end(); hud(d); pump(); if (++fr % 4 === 0) M.sfx.engine(mode === 'play' && !G.dead ? 1 : 0, G.bpm / 126 * G.ts + G.kickCam, G.vx); const cap = G.fps || (mode === 'over' ? 30 : save.cap), gap = cap && 1000 / cap;
+    if (ms - lastDraw > gap - 3 || !cap) { ft = clamp((ms - drawn) * .06, .1, 6); drawn = ms; lastDraw = Math.max(ms - gap, lastDraw + gap); draw(); shots++; } } // lastDraw keeps the rhythm, so a cap of 60 also works on a 90 Hz screen
+  if (ms - shotT > 500) { $('fps').textContent = save.fps ? Math.round(shots * 1000 / (ms - shotT)) + ' fps' : ''; shots = 0; shotT = ms; }
+  if (!loaded) { loaded = true; $('load').hidden = true; $('menu').hidden = false; } if (raw < 200) { avg = avg * .95 + raw * .05; fastest = Math.min(fastest, avg); if (++slowN > 80 && avg > 21 && scale > .5 && !save.gfx) { save.auto = scale *= .84; store(); slowN = 0; avg = 16; fit(); } } }
 document.addEventListener('click', e => { if (e.target.closest('button')) buzz(14, 1); });
 // start every shader before waiting for any, so the browser compiles them side by side
-M.setMute(save.mute); fit(); for (const m of list) if (m.im) m.mat.inst = 1; { const all = [...list.map(m => m.mat), bright, blur, comp]; all.forEach(m => gl.build(m)); all.forEach(m => gl.prog(m)); } keys(); menu();
+M.setMute(save.mute); M.setSoft(save.soft); fit(); for (const m of list) if (m.im) m.mat.inst = 1; { const all = [...list.map(m => m.mat), bright, blur, comp]; all.forEach(m => gl.build(m)); all.forEach(m => gl.prog(m)); } keys(); menu();
 M.render();
 if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === '127.0.0.1') navigator.serviceWorker?.register('sw.js').catch(() => {});
 // a new version is ready: switch to it now if nobody is playing

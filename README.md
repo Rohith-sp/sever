@@ -135,7 +135,7 @@ There's no game engine, framework, build step, image or audio file in the game. 
 - **The track is measured in beats.** A cut always removes exactly four, so obstacles stay in time with the music.
 - **The city is one draw call.** The vertex shader bends about 1,600 boxes around the tube, scrolls them, and pulls them toward a black hole when one is open.
 - **Sounds are rendered once.** Each effect is mixed into a buffer at load, so a busy moment costs no more than a quiet one.
-- **Quality adjusts itself.** The game limits how many pixels it draws on big screens and lowers its resolution if frames run slow. Settings also has Battery saver and Maximum.
+- **Quality adjusts itself.** The game limits how many pixels it draws on big screens and lowers its resolution if frames run slow. It remembers what your device can handle. Settings has fixed quality levels, a frame rate limit and reduced motion too.
 
 ## Run it locally
 

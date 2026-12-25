@@ -11,6 +11,7 @@ JS="""async()=>{const zs=window.zs={};const bad=[],W=innerWidth,H=innerHeight;co
  const S_=S;S_.save.tut=1;S_.save.cutOk=1;S_.save.reach=10;S_.save.best=1234567;S_.save.light=12345;S_.save.fails={0:9,1:9,2:9,3:9,4:9,5:9,6:9,7:9,8:9,9:9,30:9};S_.save.scare=true;const $=i=>document.getElementById(i);
  for(const m of [0,1,2]){S_.save.mode=m;S_.menu();for(let i=0;i<11;i++)$('zl').click();for(let z=0;z<11;z++){await chk('menu'+m+z,'#title');$('zr').click()}}
  for(const id of ['hangar','missions','settings']){S_.menu();S_.openSheet(id);chk(id,'#'+id);if(id=='hangar')for(let i=0;i<4;i++){$('sr').click();await chk('ship'+i,'#hangar')}}
+ S_.save.fps=true;S_.save.cap=60;S_.menu();S_.openSheet('settings');for(let i=0;i<3;i++){$('tabs').children[i].click();await chk('settings'+i,'#settings')}
  S_.dayUI();await chk('day','#day');S_.menu();S_.warn(()=>{});await chk('warn','#warn');
  S_.menu();S_.save.mode=1;S_.go(false);S_.G.zone=4;S_.G.pre=0;S_.G.score=1234567;S_.pause();await chk('pause','#over');$('again').click();
  S_.G.why='gapNone';S_.G.hits=['mv','sl','mine','ham','ball'];S_.G.t=754;S_.G.lights=400;S_.G.ncut=9;S_.G.holes=2;S_.end();await chk('over','#over');$('share').click();await chk('card','#card');

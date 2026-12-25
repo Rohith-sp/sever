@@ -3,8 +3,9 @@ import { bank, render } from './sfx.js';
 export { render };
 export let ac = null;
 let trimmed = 0;
-let fx, eng, trim, pump, dl, out, lp, dry, echo, muted = false;
+let fx, eng, trim, pump, dl, out, lp, dry, echo, vol, muted = false, soft = 1;
 export const setMute = m => { muted = m; if (ac) out.gain.setTargetAtTime(m ? 0 : .85, ac.currentTime, .03); };
+export const setSoft = v => { soft = v ? .45 : 1; if (ac) vol.gain.setTargetAtTime(soft, ac.currentTime, .03); };
 export function wake() {
   const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
   if (!ac) { ac = new A(); build(); setMute(muted); }
@@ -16,7 +17,7 @@ export function build(ctx) {
   lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 18000; lp.Q.value = 3; dry = g(1); echo = g(.5); pump = g(1); pump.connect(dry); fx = g(.95); fx.connect(comp);
   { const a = ac.createOscillator(), b2 = ac.createOscillator(), f = ac.createBiquadFilter(), v = g(0); a.type = b2.type = 'sawtooth'; a.frequency.value = 52; b2.frequency.value = 52.7; f.type = 'lowpass'; f.frequency.value = 260; f.Q.value = 4; a.connect(f); b2.connect(f); f.connect(v).connect(comp); a.start(); b2.start(); eng = { a, b: b2, f, v }; }
   const d = ac.createDelay(1), fb = g(.42), hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 500; d.delayTime.value = .357; dl = d;
-  trim = g(1); dry.connect(trim).connect(lp); echo.connect(hp).connect(d).connect(fb).connect(d); d.connect(lp); lp.connect(comp).connect(out).connect(ac.destination);
+  trim = g(1); dry.connect(trim).connect(lp); echo.connect(hp).connect(d).connect(fb).connect(d); d.connect(lp); vol = g(soft); lp.connect(vol).connect(comp).connect(out).connect(ac.destination);
 }
 const hz = m => 440 * 2 ** ((m - 69) / 12);
 function shot(name, t, vol = 1, { rate = 1, pan = 0, to = fx, len = 0, ec = 0, slide = 0 } = {}) {

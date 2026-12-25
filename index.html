@@ -27,7 +27,7 @@
 <noscript><p>Sever needs JavaScript. Turn it on and reload.</p></noscript>
 <canvas id="c" aria-label="Game view"></canvas>
 <div id="hud" hidden>
-  <div id="top"><b id="score">0</b><span id="hull" aria-label="Hull"></span><em id="mul"></em></div>
+  <div id="top"><b id="score">0</b><span id="hull" aria-label="Hull"></span><em id="mul"></em><small id="fps" aria-hidden="true"></small></div>
   <div id="boss" hidden><span>Warden</span><i></i></div>
   <button id="pause" aria-label="Pause"><i></i><i></i></button>
   <div id="bot"><div id="cuts" aria-label="Cuts ready"><i></i><i></i><i></i><span>Cut</span></div><div id="hole" aria-label="Black hole charge"><i></i><span>Black hole</span></div></div>
@@ -62,7 +62,7 @@
   <button id="take" class="go"></button><button class="alt back">Back</button>
 </section>
 <section id="missions" class="sheet" hidden><h2>Missions</h2><p class="bank"></p><ul id="ml"></ul><button class="go back">Back</button></section>
-<section id="settings" class="sheet" hidden><h2>Settings</h2><div id="opts"></div><p class="fine" id="help"></p><button class="go back">Back</button></section>
+<section id="settings" class="sheet" hidden><h2>Settings</h2><div id="tabs" role="group" aria-label="Settings group"><button>Play</button><button>Graphics</button><button>Sound</button></div><div id="opts"></div><p class="fine" id="help"></p><button class="go back">Back</button></section>
 
 <section id="day" class="sheet" hidden><h2 id="dn"></h2><p id="dt"></p><ul id="dl"></ul><p id="db"></p><button id="dgo" class="go">Deliver</button><button class="alt back">Back</button></section>
 <section id="card" class="sheet" hidden><canvas id="cc" role="img" aria-label="Your result as a picture"></canvas><p id="ct"></p><button id="cs" class="go">Share</button><div class="row"><button id="cd" class="alt">Save picture</button><button id="cb" class="alt">Back</button></div></section>
