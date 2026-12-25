@@ -1,0 +1,34 @@
+# Sever
+
+3D arcade game for phone and PC. Plain ES modules and WebGL2, no libraries, no build step. GitHub Pages serves `main` at https://rohith-sp.github.io/sever/.
+
+## Run and release
+- Run: `python3 -m http.server 8000`, then open http://localhost:8000. Opening the file directly doesn't work (ES modules).
+- The service worker caches everything. While developing, tick DevTools > Application > Service workers > "Bypass for network".
+- Release: `node tests/check.mjs --stamp`, commit, push to `main`. The stamp writes a new cache version into `sw.js`; without it players keep the old files and the GitHub check fails.
+- Browser tests: `python3 tests/browser/play.py` (tutorial, riddles, last stage, fuzz), `fit.py` (every screen at 19 sizes). `war.py` only works with multiplayer unlocked.
+- On localhost `window.S` exposes the game (`S.G` state, `S.save`, `S.update(dt)`, `S.go()`).
+
+## Where things are
+README has the file table. Also:
+- Distances are in beats: `U` = 22 units per beat. A cut removes `C` = 4 beats of road.
+- `ZONES` in `data.js` is the stage list. `ANY` is the last one (Anything). Adding a stage: insert before Anything, add its music in `music.js` (`PLAY`, `TRACKS`, trims), its riddle check in `secrets()`, and bump the number in the "Reach the last stage" mission.
+- Saves live in `localStorage.sever4`. They store mission positions, so new missions go at the end of `MISSIONS`. Renaming the key resets every player.
+- Riddles are stored as zone + 0 (Medium), 10 (Easy) or 20 (Hard); Anything is 30.
+- `special()` in `game.js` makes the late obstacles: hologram `fk`, jaw `jaw`, laser `las`, vanishing `dim`.
+- `STORY` in `data.js` pairs line by line with `SHOTS` in `story()` and with bars of `scene()` in `music.js`.
+- The content security policy in `index.html` blocks inline scripts, inline styles and all outside connections.
+
+## Multiplayer (Slab War): built, locked
+Files `war.js` and `net.js`. WebRTC between two players; the public PeerJS server only introduces them, and the offer is encrypted with a key made from the room code. Passed a two-browser test with a stand-in server. **Never tried against the real PeerJS server or on real phones.**
+
+To unlock:
+1. `data.js`: `MULTIPLAYER = true`
+2. `sw.js`: add `'war.js', 'net.js'` to `FILES`
+3. `index.html`: add ` wss://0.peerjs.com` to `connect-src`
+4. Stamp, run `tests/browser/war.py`, then test on two phones on different networks before releasing
+
+No TURN server, so some mobile networks won't connect. Players can see each other's IP address, and a modified client can cheat.
+
+## Not checked by anyone yet
+How the music sounds, how vibration feels, and frame rate on real phones. Laser Choir and Blackout Row are the likeliest to feel unfair.
