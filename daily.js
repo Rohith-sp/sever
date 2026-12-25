@@ -1,6 +1,6 @@
 // The daily delivery: everything here comes from the date, so everyone in the world gets the same one, and it changes at midnight.
 const ADJ = ['Soggy', 'Illegal', 'Haunted', 'Discount', 'Left-handed', 'Emotional', 'Spicy', 'Ancient', 'Unpaid', 'Suspicious', 'Wobbly', 'Premium', 'Cursed', 'Budget', 'Feral', 'Quantum'];
-const NOUN = ['Tuesday', 'gravity', 'homework', 'traffic', 'weather', 'goose', 'geometry', 'meeting', 'hallway', 'soup', 'motorway', 'nightmare', 'elevator', 'wedding', 'dentist', 'cheese'];
+const NOUN = ['DAY', 'gravity', 'homework', 'traffic', 'weather', 'goose', 'geometry', 'meeting', 'hallway', 'soup', 'motorway', 'nightmare', 'elevator', 'wedding', 'dentist', 'cheese'];
 // twists last the whole run: [what the player reads, group, what is set, to what]. Two of the same group never meet
 export const TWISTS = [
   ['tiny ship', 'size', 'size', .5], ['huge ship', 'size', 'size', 1.3], ['ice road', 'steer', 'steerK', .4], ['nervous steering', 'steer', 'steerK', 2.4], ['left is right', 'steer', 'rev', 1],
@@ -21,5 +21,5 @@ export function daily(day = dayName()) {
   const seed = h >>> 0 || 1, rnd = () => { h = h + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, pick = a => a[rnd() * a.length | 0];
   const a = pick(TWISTS), b = pick(TWISTS.filter(t => t[1] !== a[1])), jobs = [], pool = JOBS.slice();
   while (jobs.length < 3) { const [t, k, lo, hi, step, one] = pool.splice(rnd() * pool.length | 0, 1)[0], u = rnd(), n = Math.round((lo + (hi - lo) * u) / step) * step; jobs.push({ t: t.replace('#', n.toLocaleString('en-IN')), k, n, r: 40 + Math.round(u * 8) * 10, one }); }
-  return last = { day, seed, name: pick(ADJ) + ' ' + pick(NOUN), zone: rnd() * 5 | 0, look: rnd() * 5 | 0, hp: 2 + (rnd() * 3 | 0), twists: [a, b], jobs };
+  return last = { day, seed, name: pick(ADJ) + ' ' + pick(NOUN).replace('DAY', ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(...day.split('-').map((n, i) => n - (i === 1))).getDay()]), zone: rnd() * 10 | 0, look: rnd() * 10 | 0, hp: 2 + (rnd() * 3 | 0), twists: [a, b], jobs };
 }

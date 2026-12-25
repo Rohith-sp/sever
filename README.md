@@ -28,9 +28,24 @@ A short playable tutorial covers all of this the first time you open the game.
 
 ## The run
 
-![The five zones: Ember Ring, Cold Quarter, Acid Works, Red Shift and Event Horizon](docs/zones.jpg)
+![The ten zones, from Ember Ring to Last Address](docs/zones.jpg)
 
-Five zones, each with a new hazard and a Warden at the end. Every zone can be played on three modes:
+Ten zones, each with a Warden at the end. A black hole ate the city's rules and every district lost a different one, so each has its own hazard and its own random surprises:
+
+| Zone | What's new there |
+|---|---|
+| 1. Ember Ring | Walls, pillars and broken road |
+| 2. Cold Quarter | Hammers that drop on the beat |
+| 3. Acid Works | Moving walls |
+| 4. Red Shift | Doors that slide as you reach them |
+| 5. Event Horizon | Every trick so far, with gravity and time misbehaving |
+| 6. Signal Lost | Hologram walls you can drive through |
+| 7. Jaw Street | Walls that bite shut around one lane |
+| 8. Laser Choir | Lanes that light up, then fire |
+| 9. Blackout Row | Walls that vanish as you get close |
+| 10. Last Address | All of it |
+
+Every zone can be played on three modes:
 
 | Mode | Speed and walls | Warden | Riddle | Score |
 |---|---|---|---|---|
@@ -38,7 +53,7 @@ Five zones, each with a new hazard and a Warden at the end. Every zone can be pl
 | **Medium** | As intended | 3 cuts | Hint after three crashes | x1.5 |
 | **Hard** | Fast and packed | 4 cuts, fires constantly | A harder riddle, no hints | x2 |
 
-There are five ships with different trade-offs, 23 missions, and a new daily delivery every midnight: its own name, zone, course, boss, two twists and three jobs, the same for everyone. Deliver it and one of six endings goes off. Any result can be shared as a picture. When you crash, the game tells you what hit you and how to avoid it.
+There are five ships with different trade-offs, 26 missions, and a new daily delivery every midnight: its own name, zone, course, boss, two twists and three jobs, the same for everyone. Deliver it and one of six endings goes off. Any result can be shared as a picture. When you crash, the game tells you what hit you and how to avoid it.
 
 ![The menu, the hangar, and a Warden](docs/screens.jpg)
 
@@ -53,6 +68,11 @@ Solve its riddle in play and you skip straight to the next zone.
 | Acid Works | Acid spares whoever walks the very edge. |
 | Red Shift | Things running away look red. Let every light run. |
 | Event Horizon | Time stops at the horizon. Stop it three times. |
+| Signal Lost | The honest walls hurt. Trust the liars. |
+| Jaw Street | The mouth is hungry. Feed it to a bigger one. |
+| Laser Choir | A choir needs a conductor. Wave your whole arm. |
+| Blackout Row | The dark only opens for empty hands. |
+| Last Address | Nobody's home until you ring properly. Up the stairs, down the stairs, up again. |
 | Anything | The loneliest number here is the one counting you. Poke it. |
 
 These are the Easy and Medium riddles. Hard has its own.
@@ -73,7 +93,7 @@ A two-player mode where every slab you cut out of your road lands on your rival'
 
 ## Soundtrack
 
-Nine tracks, sequenced live in time with the obstacles. Settings can lock your favourite.
+Fourteen tracks, sequenced live in time with the obstacles. Settings can lock your favourite.
 
 | Where | Track | Style |
 |---|---|---|
@@ -83,8 +103,13 @@ Nine tracks, sequenced live in time with the obstacles. Settings can lock your f
 | Acid Works | Acid Raga | Acid house in raga Bhairav, with synthesised tabla and sitar |
 | Red Shift | Redline Phonk | Cowbells and sliding 808s |
 | Event Horizon | Horizon Rave | Hard rave with a climbing key |
+| Signal Lost | Dead Air | Two-step garage from a broken radio |
+| Jaw Street | Jawbreaker | Dembow drums and snapping brass |
+| Laser Choir | Choir Practice | Trance with gated voices |
+| Blackout Row | Lights Off | Slow, dark bass and a lost music box |
+| Last Address | Doorbell | A hardstyle tarantella that starts with a ding-dong |
 | Wardens | Warden | Half-time, with growling bass |
-| Daily run | Dhol Reactor | Bhangra drums and tumbi over sub-bass |
+| Some daily runs | Dhol Reactor | Bhangra drums and tumbi over sub-bass |
 | Anything | Toccata Overload | Haunted harpsichord with gabber kicks, then all of the above |
 
 ## How it works

@@ -78,6 +78,7 @@ export async function render() { // most needed first, yielding between each so 
     ['whisper', 2.6, .6, 2, .45, k => { let t = 0; for (let i = 0; i < 9; i++) { const f = [500, 900, 1500, 700, 1200][i % 5]; k.air(t, .2 + (i % 3) * .07, .5, 'bandpass', f * 1.6, { to: f, q: 5, a: .05, p: Math.sin(i * 2) * .9 }); k.air(t + .05, .1, .35, 'bandpass', 5200, { q: 2, a: .02, p: Math.sin(i * 2) * .9 }); t += .24; } }],
     ['horn', 1.1, .25, .8, .5, k => { for (const [t, l] of [[0, .12], [.17, .12], [.34, .6]]) for (const f of [466, 588, 698]) k.tone(f, t, l, .6, { type: 'sawtooth', flat: 1, lp: 4200, q: 1, p: (f - 588) / 200 }); }, .75],
     ['ding', .7, .2, .5, .7, k => { k.tone(784, 0, .4, .6, { fm: .8, fr: 2 }); k.tone(587, .11, .5, .6, { fm: .8, fr: 2 }); }, .6],
+    ['zap', .5, .15, .4, .7, k => { for (const f of [1, 1.006, 2.01]) k.tone(1500 * f, 0, .42, .5, { type: 'sawtooth', a: .002, to: 110 * f, p: (f - 1.3) * .5 }); }],
     ['glitch', .8, .1, .3, .6, k => { for (let i = 0; i < 15; i++) k.tone(90 * 2 ** (R() * 5), i * .042, .035 + R() * .04, .8, { type: i % 3 ? 'square' : 'sawtooth', a: .001, p: R() * 1.8 - .9 }); }, .7],
   ];
   for (const j of jobs) { try { await make(...j); } catch (e) {} await new Promise(r => setTimeout(r, 0)); }

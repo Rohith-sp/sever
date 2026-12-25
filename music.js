@@ -1,4 +1,4 @@
-// Seven tracks, sequenced live from the instruments in sfx.js.
+// Fourteen tracks, sequenced live from the instruments in sfx.js.
 import { bank, render } from './sfx.js';
 export { render };
 export let ac = null;
@@ -27,7 +27,7 @@ function shot(name, t, vol = 1, { rate = 1, pan = 0, to = fx, len = 0, ec = 0, s
 
 /* ---- the soundtrack: a menu piece, one track per zone and one for the Wardens ----
    c.p sixteenth in the bar, c.b bar, c.s seconds per sixteenth, c.x energy 0 (breakdown) to 2 (full) */
-export const TRACKS = ['Idle Orbit', 'Ember Drive', 'Ice Breaks', 'Acid Raga', 'Redline Phonk', 'Horizon Rave', 'Warden', 'Dhol Reactor', 'Toccata Overload'];
+export const TRACKS = ['Idle Orbit', 'Ember Drive', 'Ice Breaks', 'Acid Raga', 'Redline Phonk', 'Horizon Rave', 'Warden', 'Dhol Reactor', 'Toccata Overload', 'Dead Air', 'Jawbreaker', 'Choir Practice', 'Lights Off', 'Doorbell'];
 const hit = (pat, p) => { const v = pat[p % pat.length]; return v === 'x' ? 1 : v === 'o' ? .45 : 0; };
 const st = (n, base) => 2 ** ((n - base) / 12);
 const drum = (n, t, v, o) => shot(n, t, v, { to: dry, ...o });
@@ -105,11 +105,41 @@ const PLAY = [
     if (c.x ? c.p % 4 === 0 : c.p === 0) kick(c.x ? 'gab' : 'kick', c.t, .6, .2, .15); if (c.x && c.p % 4 === 2) bass('reese', c.t, r - 12, .42, c.s * 1.6); if (c.x && c.p % 8 === 4) drum('sn', c.t, .5); drum('hat', c.t, c.p % 2 ? .08 : .15); if (c.x > 1 && hit('..x..x......x.xx', c.p)) drum('sn', c.t, .22, { rate: 1.3 });
     if (c.p === 0) { chord('pad', c.t, q.map(k => r + 12 + k), .15, c.s * 16); if (c.b % 4 === 0) syn('stab', c.t, r + 12, .4, 0, { ec: 1 }); } if (c.b % 8 === 7 && c.p > 7) syn('harp', c.t, 69 + 24 - (c.p - 8) * 1, .3, c.s * 2, { ec: 1 });
   },
+  c => { // Dead Air: two-step garage from a broken radio. Every fourth bar the signal drops out
+    const r = [42, 42, 38, 45][(c.b >> 1) % 4], q = [[0, 3, 7, 10], [0, 3, 7, 10], [0, 4, 7, 11], [0, 4, 7, 11]][(c.b >> 1) % 4], fill = c.b % 4 === 3, sw = c.p % 2 ? c.s * .3 : 0, t = c.t + sw; if (fill && c.p > 11) { if (c.p === 12) drum('glitch', c.t, .3); if (c.x > 1) drum('hat', c.t, .1, { rate: 2 }); return; }
+    if (hit(c.b % 2 ? 'x......x..x.....' : 'x.........x.....', c.p)) kick('kick', t, .85, .35, .16); if (c.p === 4 || c.p === 12) { drum('clap', c.t, .5); drum('sn', c.t, .28, { rate: 1.2 }); } if (hit('..x..x.x..x..x.x', c.p)) drum('hat', t, .2, { pan: .3 }); if (c.p % 4 === 2) drum('open', c.t, .16);
+    if (c.x && hit(c.b % 2 ? 'x..x..x.....x.x.' : 'x..x......x..x..', c.p)) bass('reese', t, r - 12 + (c.p === 14 ? 12 : c.p === 13 ? 10 : 0), .46, c.s * 2.3, { slide: c.p === 6 ? 1.5 : 0 });
+    if (hit(c.b % 2 ? '...x..x....x....' : '...x......x..x..', c.p)) chord('saw7', t, q.slice(1).map(n => r + 12 + n), c.x ? .15 : .1, c.s * 1.3, { ec: 1 }); if (c.x && fill && c.p > 7) chord('saw7', c.t + c.s / 2, q.slice(1).map(n => r + 24 + n), .09, c.s * .4);
+    const L = [null, null, 19, null, null, 15, null, 14, null, null, 12, null, 10, null, null, 7, null, null, 19, null, 22, null, 19, null, null, 15, null, 17, null, 14, null, null][c.i % 32]; if (c.x > 1 && L !== null) { shot('bell', t, .2, { rate: st(54 + L, 69), to: pump, ec: 1, pan: -.3 }); syn('harp', t, 54 + L, .13, c.s * 2, { ec: 1 }); } if (c.p === 0 && c.b % 2 === 0) chord('pad', c.t, [r + 12, r + 12 + q[1], r + 19], .13, c.s * 30);
+  },
+  c => { // Jawbreaker: dembow drums, brass that snaps, and a bass that chews
+    const r = [40, 40, 45, 47][(c.b >> 1) % 4], end = c.b % 4 === 3; if (c.p % 4 === 0) kick('kick', c.t, .85, .3, .16); if (hit(end ? '...x..x....x..xx' : '...x..x....x..x.', c.p)) { drum('sn', c.t, c.p % 8 === 3 ? .55 : .42, { rate: 1.25 }); if (c.x) drum('dholR', c.t, .2, { pan: .3 }); } if (c.p % 2 === 0) drum('hat', c.t, .13);
+    if (c.x && hit('x..x..x.x..x..x.', c.p)) bass(end ? 'gr2' : 'reese', c.t, r - 12 + (c.p === 14 ? 7 : 0), .46, c.s * 2.1, { slide: end && c.p > 7 ? .7 : 0 });
+    const B = [[12, null, null, 12, null, null, 15, null, 12, null, null, 11, null, null, 8, null], [12, null, null, 12, null, null, 17, null, 15, null, 14, null, 15, 14, 11, null]][c.b % 2]; if (B[c.p] !== null) { syn('saw7', c.t, 52 + B[c.p], c.x ? .24 : .13, c.s * 1.2, { ec: 1 }); if (c.x > 1) syn('saw7', c.t, 40 + B[c.p], .16, c.s * 1.2); shot('tumbi', c.t, .2, { rate: st(64 + B[c.p], 69), to: pump }); }
+    if (c.x > 1 && c.b % 8 > 3 && hit('..x...x...x...x.', c.p)) syn('sitar', c.t, 64 + [0, 1, 4, 5, 7, 8, 7, 4][(c.i >> 2) % 8], .24, c.s * 3, { ec: 1 }); if (c.p === 0 && c.b % 4 === 0) syn('stab', c.t, r + 12, .3, 0, { ec: 1 });
+  },
+  c => { // Choir Practice: gated voices over trance, climbing until the lasers join in
+    const k = (c.b >> 1) % 8, r = [45, 41, 48, 43, 45, 41, 38, 40][k], q = [[0, 3, 7], [0, 4, 7], [0, 4, 7], [0, 4, 7], [0, 3, 7], [0, 4, 7], [0, 3, 7], [0, 4, 7]][k]; if (c.x ? c.p % 4 === 0 : c.p === 0) kick('kick', c.t, .85, .15, .22); if (c.x && c.p % 8 === 4) drum('clap', c.t, .45); if (c.p % 4 === 2) drum('open', c.t, .26); if (c.x > 1) drum('hat', c.t, c.p % 2 ? .07 : .12);
+    if (c.x && c.p % 4) bass('reese', c.t, r - 12, c.p % 4 === 2 ? .4 : .24, c.s * .85); if (hit('x.xx.xx.xx.x.xx.', c.p)) q.forEach((n, i) => { syn('pad', c.t, r + 12 + n, .17, c.s * 1.1, { pan: (i - 1) * .5 }); if (i === 2) syn('pad', c.t, r + 24 + n, .16, c.s * 1.1, { ec: 1 }); });
+    syn('harp', c.t, r + 24 + q[[0, 1, 2, 1, 0, 2, 1, 2][c.i % 8]] + (c.p > 7 ? 12 : 0), .12, c.s * 1.8, { ec: 1, pan: Math.sin(c.i * .9) * .6 }); const L = [24, null, null, 24, null, 22, null, 20, null, null, 19, null, 20, null, 22, null, 19, null, null, 19, null, 20, null, 17, null, null, 15, null, 12, null, 14, null][c.i % 32]; if (c.x > 1 && L !== null) syn('saw7', c.t, 57 + L, .21, c.s * 2.2, { ec: 1 });
+    if (c.x > 1 && c.b % 8 === 7 && c.p > 7) drum('sn', c.t, .12 + (c.p - 8) * .05, { rate: 1 + (c.p - 8) * .04 });
+  },
+  c => { // Lights Off: mostly empty. A heartbeat, a growl somewhere, and a music box that lost its key
+    const r = [36, 36, 35, 39][(c.b >> 1) % 4], g = c.b % 4; if (hit(c.x ? 'x..o......x.....' : 'x..o............', c.p)) kick('kick', c.t, c.p === 3 ? .5 : .95, .3, .3); if (c.x && c.p === 8) { drum('sn', c.t, .75, { rate: .8 }); drum('clap', c.t, .3, { ec: 1 }); } if (c.x > 1 && hit('..x...x...x..xx.', c.p)) drum('hat', c.t, .13, { rate: .8, pan: c.p % 4 ? .6 : -.6 });
+    if (c.p === 0) bass('s808', c.t, r - 12, .5, c.s * 9, { slide: .75 }); if (c.x && hit(g === 3 ? '....x.x...x.xx.x' : g === 1 ? '....x.....x..x..' : '............x...', c.p)) bass(c.p % 3 ? 'gr1' : 'gr2', c.t, r + (c.p > 9 ? 3 : 0), .5, c.s * 1.8, { slide: g === 3 ? 1.4 : .7 });
+    const M = [15, null, null, 14, null, null, 12, null, null, null, 8, null, null, 7, null, null, 15, null, null, 14, null, null, 18, null, null, null, 19, null, null, null, null, null][c.i % 32]; if (M !== null) shot('bell', c.t, .24, { rate: st(72 + M, 69), to: pump, ec: 1, pan: Math.sin(c.i) * .7 }); if (c.p === 0 && g === 0) chord('pad', c.t, [r + 12, r + 15, r + 18], .16, c.s * 62); if (c.x > 1 && g === 2 && c.p === 0) syn('stab', c.t, r + 12, .4, 0, { ec: 1 });
+  },
+  c => { // Doorbell: ding-dong, then the intro's tarantella at full speed with a kick drum
+    const k = (c.b >> 1) % 4, r = [38, 43, 45, 38][k], q = [[0, 3, 7], [0, 3, 7], [0, 4, 7], [0, 3, 7]][k], roll = c.b % 8 === 7 && c.p > 7; if (c.x ? c.p % (roll ? 2 : 4) === 0 : c.p === 0) kick(c.x ? 'gab' : 'kick', c.t, .55, .15, .16); if (c.x && c.p % 4 === 2) { bass('reese', c.t, r - 5 - (r > 40 ? 12 : 0), .4, c.s * 1.6); for (const n of q) syn('harp', c.t, r + 24 + n, .1, c.s * 1.5); } if (c.x && c.p % 8 === 4) drum('clap', c.t, .5); if (c.p % 4 === 2) drum('open', c.t, .22); if (c.x > 1) drum('hat', c.t, .1);
+    if (c.b % 4 === 0 && (c.p === 0 || c.p === 4)) { shot('bell', c.t, .34, { rate: st(c.p ? 74 : 78, 69), to: pump, ec: 1 }); shot('bell', c.t, .2, { rate: st(c.p ? 62 : 66, 69), to: pump }); }
+    const T = [[74, 69, 74, 76, 74, 76, 77, 76, 74, null, 81, null, 79, 77, 76, 77], [76, 74, 76, 73, 69, 73, 76, null, 74, null, 69, null, 74, null, null, null], [79, 77, 79, 82, 81, 79, 81, 79, 77, 76, 77, 74, 79, null, 82, null], [81, 79, 77, 79, 77, 76, 77, 76, 74, 73, 74, 76, 74, null, 86, null]][c.b % 4][c.p]; if (T && (c.x || c.b % 2)) { syn('harp', c.t, T - (k === 2 ? 1 * (T === 74 || T === 77) : 0), .27, c.s * 2, { ec: 1 }); shot('tumbi', c.t, .15, { rate: st(T - (k === 2 ? 1 * (T === 74 || T === 77) : 0), 69), to: pump, pan: -.3 }); if (c.x > 1) syn('saw7', c.t, T - (k === 2 ? 1 * (T === 74 || T === 77) : 0), .15, c.s * 1.4, { ec: 1 }); }
+    if (roll) drum('sn', c.t, .12 + (c.p - 8) * .04); if (c.p === 0 && c.b % 2 === 0) chord('pad', c.t, q.map(n => r + 12 + n), .12, c.s * 32);
+  },
 ];
 let lastTrack = -1;
 export function step(i, t, { track = 0, s = .12, calm = false } = {}) { // i counts sixteenths from the start of the zone
   const p = ((i % 16) + 16) % 16, b = Math.max(0, i >> 4), big = track > 0 && track !== 6, brk = big && b % 16 > 7 && b % 16 < 10, x = track === 0 || calm ? 0 : track === 6 ? 2 : b < 1 || brk ? 0 : b < 6 ? 1 : 2;
-  if (track !== lastTrack) { if (lastTrack >= 0 && track) drum('crash', t, .4); lastTrack = track; trim.gain.setTargetAtTime([1, .96, .74, .84, .64, .68, .58, .74, .66][track], t, .03); dl.delayTime.setTargetAtTime(Math.min(.9, s * 3), t, .02); }
+  if (track !== lastTrack) { if (lastTrack >= 0 && track) drum('crash', t, .4); lastTrack = track; trim.gain.setTargetAtTime([1, .96, .74, .84, .64, .68, .58, .74, .66, .8, .7, .92, .8, .66][track], t, .03); dl.delayTime.setTargetAtTime(Math.min(.9, s * 3), t, .02); }
   else if (big && p === 0 && (b === 1 || b % 16 === 10)) drum('crash', t, .36);
   if (big && !calm && p === 0 && (b === 0 || b % 16 === 9)) drum('rise', t, .3, { rate: 3.3 / (s * 16) });
   if (trimmed) return; if (i >= 0 || !big) PLAY[calm ? 0 : track]({ i: Math.max(0, i), p, b, t, s, x });
@@ -137,6 +167,8 @@ export function scene(bar, u, t) {
     if (u % 6 === 0) { hrp(L[u / 6] + 12, .22); syn('saw7', t, L[u / 6], w ? .2 : .11, 5 * S, o); } if (at(0, 18, w ? 30 : 24)) { d(w ? 'gab' : 'kick', w ? .38 : .62); low(w ? 34 : 38 - 12, .32, 8); } if (at(12, 36)) { d('sn', .5); d('clap', .3); } if (u % 6 === 3) d('hat', .12);
     if (w && at(0, 6, 12, 24)) { syn('stab', t, { 0: 58, 6: 59, 12: 58, 24: 57 }[u], .34, 5 * S, { ec: 1, ...o }); } if (w && u === 36) { d('open', .2); } if (w && u > 40) d('sn', .12 + (u - 40) * .03); }                // the Warden gets the brass
   else if (bar === 6) { const M = { 24: 69, 26: 69, 28: 69, 30: 69, 32: 70, 34: 69, 36: 73, 38: 73, 40: 76, 42: 73, 44: 71, 46: 69 }; if (!u) { d('kick', .5); bell(62, .12); } if (u === 12) hrp(62, .22); if (u === 18) hrp(57, .2); if (M[u]) { hrp(M[u], .14 + (u - 24) * .009); shot('tumbi', t, .1 + (u - 24) * .005, { rate: st(M[u], 69), ...o }); } if (at(36, 42)) d('clap', .3); } // everything stops. Then a mandolin
+  else if (bar === 12) { if (!u) { low(26, .4, 46, .8); pad([38, 50, 57], .1); } if (at(0, 3, 24, 27)) d('kick', u % 24 ? .3 : .6); if (u === 12) bell(86, .1); if (u === 36) bell(85, .12); if (u === 24) d('rise', .22, { rate: 2.1 }); }                                                            // black screen and a heartbeat
+  else if (bar === 13) { const k = u / 6 | 0, r = [50, 51, 53, 54, 56, 57, 59, 61][k]; if (u % 6 === 0) { d('gab', .34); d(k % 2 ? 'sn' : 'clap', .3); syn('stab', t, r, .3, 5 * S, { ec: 1, ...o }); low(r - 24, .3, 5); for (const q of [0, 6, 12]) syn('saw7', t, r + q, .08, 4 * S, o); } if (u % 6 === 3) hrp(r + 24, .2); if (u > 35) d('sn', .06 + (u - 35) * .025, { rate: 1 + (u - 35) * .03 }); if (!u) d('rise', .24, { rate: 1.05 }); } // eight districts, eight hits, each a step higher
   else if (bar < 11) {
     const stop = bar === 8 && u >= 24, out = bar === 10 && u >= 42, n = u % 2 ? 0 : TARANTELLA[bar][u / 2], r = ROOTS[bar][u / 12 | 0], maj = [45, 46, 48].includes(r), full = bar > 8;
     if (n) { hrp(n, .3); shot('tumbi', t, .17, { rate: st(n, 69), pan: -.25, ...o }); if (full) { syn('saw7', t, n, .11, 2 * S, { ec: 1, ...o }); hrp(n + (bar === 9 ? 12 : -12), .12, { pan: .5 }); } if (u % 6 === 0) bell(n, .06); }

@@ -4,23 +4,31 @@ export const ZONES = [
   { n: 'Cold Quarter', r: 'Knock three times on a door with nothing behind it.', h: 'Try to open a black hole {n} times while the bar isn’t full.', q: [3, 3, 5], x: 'The cold is hard of hearing. Knock on nothing, once for every finger on a hand.', p: [.1, .15, .75, .25, .75, .2, .95, .25, .1], tip: 'Hammers drop on the beat', why: 'This district lost the rules of ice', odd: [['Black ice', 8, 'steerK', .4], ['Frozen clock', 8, 'surge', -40], ['Hail', 6, 'hail', 1], ['Shivers', 8, 'bob', .8]] },
   { n: 'Acid Works', r: 'Acid spares whoever walks the very edge.', h: 'Hug the side rail for {n} beats in total.', q: [5, 8, 14], x: 'The gutter is the only clean place in this town. Move in.', p: [.2, .6, .08, .78, .16, .04, .05, .09, .75], tip: 'The walls are moving', why: 'This district lost the rules of solid things', odd: [['Melted road', 10, 'drunk', .9], ['Shrinking fumes', 12, 'size', .5], ['Toxic disco', 10, 'disco', 1], ['Sticky walls', 8, 'homing', .7], ['Bubbles', 8, 'boulders', 1]] },
   { n: 'Red Shift', r: 'Things running away look red. Let every light run.', h: 'Skip {n} lights in a row.', q: [12, 20, 30], x: 'Greed glows. Turn it down thirty times without a slip.', p: [1.1, .1, .1, 0, .35, .15, .12, .1, .75], tip: 'Doors slide as you reach them', why: 'This district lost the rules of speed', odd: [['Runaway road', 8, 'surge', 28], ['Shy walls', 10, 'homing', -1.4], ['Tail wind', 8, 'steerK', 2.4], ['Stretched light', 10, 'fish', .7]] },
-  { n: 'Event Horizon', r: 'Time stops at the horizon. Stop it three times.', h: 'Pause {n} times in this zone.', q: [3, 3, 5], x: 'A clock that stops five times isn’t broken. It’s an invitation.', p: [.85, .2, .2, .35, .5, .3, .9, .2, .6], tip: 'Everything at once', why: 'This district lost time and gravity', odd: [['Upside down', 8, 'roll', Math.PI], ['Left is right', 6, 'rev', 1], ['Mirror hour', 8, 'mirror', 1], ['Every you at once', 10, 'crowd', 1], ['Slow light', 8, 'surge', -50]] },
+  { n: 'Event Horizon', r: 'Time stops at the horizon. Stop it three times.', h: 'Pause {n} times in this zone.', q: [3, 3, 5], x: 'A clock that stops five times isn’t broken. It’s an invitation.', p: [.85, .2, .2, .35, .5, .3, .9, .2, .6], tip: 'Every old trick at once', why: 'This district lost time and gravity', odd: [['Upside down', 8, 'roll', Math.PI], ['Left is right', 6, 'rev', 1], ['Mirror hour', 8, 'mirror', 1], ['Every you at once', 10, 'crowd', 1], ['Slow light', 8, 'surge', -50]] },
+  { n: 'Signal Lost', r: 'The honest walls hurt. Trust the liars.', h: 'Drive through {n} flickering walls.', q: [6, 10, 16], x: 'Reality is overrated. Leave it sixteen times.', p: [.42, .4, .1, .5, .5, .3, .46, .55, .55], tip: 'Flickering walls are fake. Drive through', why: 'This district lost the rules of what’s real', odd: [['Bad reception', 8, 'retro', 1], ['Wrong channel', 8, 'neg', 1], ['Lag', 8, 'steerK', .45], ['Static', 10, 'dark', .5]] },
+  { n: 'Jaw Street', r: 'The mouth is hungry. Feed it to a bigger one.', h: 'Drop {n} walls into black holes.', q: [8, 14, 22], x: 'Big fish, small fish. You own the biggest fish in space.', p: [1.05, .25, .25, .22, .35, .35, .5, .25, .4], tip: 'Walls bite shut. Get in the open lane', why: 'This district lost the rules of personal space', odd: [['Chewing', 8, 'bob', .9], ['Swallowed', 10, 'dark', .6], ['Bite-sized', 10, 'size', .5], ['Hungry walls', 8, 'homing', .6]] },
+  { n: 'Laser Choir', r: 'A choir needs a conductor. Wave your whole arm.', h: 'Sweep from rail to rail {n} times without stopping.', q: [5, 7, 10], x: 'Left wall. Right wall. Left wall. The front row wants ten.', p: [.95, .2, .5, .66, .3, .15, .16, .15, 1.05], tip: 'Lit lanes fire on the beat. Leave them', why: 'This district lost the rules of silence', odd: [['High note', 8, 'fish', .8], ['Choir practice', 10, 'disco', 1], ['Double time', 8, 'surge', 20], ['Off key', 8, 'drunk', .8]] },
+  { n: 'Blackout Row', r: 'The dark only opens for empty hands.', h: 'Have no cuts and an empty black hole bar for {n} beats.', q: [2, 3, 5], x: 'Spend everything. Pick up nothing. Count to five.', p: [.06, .1, .8, .4, .34, .25, .38, .34, .08], tip: 'Walls vanish up close. Remember them', why: 'This district lost the rules of light', odd: [['Power cut', 8, 'dark', .8], ['Candles', 8, 'light', 1], ['Moonwalk', 6, 'rev', 1], ['Night traffic', 8, 'boulders', 1]] },
+  { n: 'Last Address', r: 'Nobody’s home until you ring properly. Up the stairs, down the stairs, up again.', h: 'Flick up, down, up within {n} beats.', q: [6, 4, 3], x: 'Three rings. The middle one is upside down. Be quick, the pizza is dying.', p: [1, .35, .2, .62, .5, .4, .4, .35, .95], tip: 'Everything this city has. Good luck', why: 'This district lost its own address', odd: [['Wrong turn', 6, 'rev', 1], ['Wrong floor', 8, 'roll', Math.PI], ['Wrong year', 8, 'retro', 1], ['Wrong you', 10, 'crowd', 1], ['Running late', 8, 'surge', 24], ['Hail again', 6, 'hail', 1]] },
   { n: 'Anything', r: 'The loneliest number here is the one counting you. Poke it.', h: 'Tap or click your score {n} times.', q: [7, 7, 7], p: [.55, .1, .45, .1, .8, .25, .75, .15, .4], tip: 'Good luck', why: 'Every rule it ate ended up here' },
 ];
-// The intro, one line per shot: [caption, seconds]. Each is one bar of the score in music.js. The matching camera moves are in story() in game.js.
+// The intro, one line per shot: [caption, seconds, bar of the score in music.js]. *Starred* words are drawn big.
+// The matching camera moves are in story() in game.js.
 export const STORY = [
-  ['In the year 9999, the city ran out of space.', 3.2],
-  ['So they rolled it up. Like a burrito.', 3.2],
-  ['Then somebody dropped a black hole in it.', 3.2],
-  ['It ate the city’s rules. Every district lost a different one.', 3.2],
-  ['Now gravity takes days off, and walls fall out of the sky.', 3.2],
-  ['The mayor tried to fix it. He’s a giant ring now. We call him the Warden.', 3.2],
-  ['And you? You deliver pizza.', 3.2],
-  ['A new address every day. It’s always behind the black hole.', 3.2],
-  ['Luckily, your pizza cutter also cuts roads.', 3.2],
-  ['Time broke too, so yesterday’s you is still on the road. Dodge yourself.', 3.2],
-  ['The pizza is getting cold.', 3.2],
-  ['', 3.2],
+  ['The year is *9999*', 3.2, 12],
+  ['The city ran out of space', 3.2, 0],
+  ['So they rolled it up. Like a *burrito*', 3.2, 1],
+  ['Then somebody dropped a *black hole* in it', 3.2, 2],
+  ['It didn’t eat the city. It ate the *rules*', 3.2, 3],
+  ['Fire. Ice. Gravity. Time. Every district lost one', 3.2, 13],
+  ['The mayor went in to fix it', 3.2, 4],
+  ['He came back as *this*', 3.2, 5],
+  ['And you? You deliver *pizza*', 3.2, 6],
+  ['A new address every day. Always past the black hole', 3.2, 7],
+  ['Luckily, your pizza cutter also cuts *roads*', 3.2, 8],
+  ['Time broke too. So the traffic is *you*', 3.2, 9],
+  ['The pizza is getting *cold*', 3.2, 10],
+  ['', 3.2, 11],
 ];
 // Slab War is finished but locked. To release it: set this to true, add 'war.js' and 'net.js' to FILES in sw.js,
 // and add wss://0.peerjs.com to connect-src in index.html.
@@ -46,7 +54,8 @@ export const MISSIONS = [ // k: what is counted, n: how many, r: reward in light
   { t: 'Play 3 daily runs', k: 'daily', n: 3, r: 120 }, { t: 'Beat 3 Wardens', k: 'wardens', n: 3, r: 160 }, { t: 'Get 15 near misses in one run', k: 'near', n: 15, r: 140, one: 1 },
   { t: 'Score 80,000 in one run', k: 'score', n: 80000, r: 200, one: 1 }, { t: 'Beat 2 Wardens in one run', k: 'wardens', n: 2, r: 250, one: 1 }, { t: 'Finish 3 laps in a row without a hit', k: 'clean', n: 3, r: 300, one: 1 },
   { t: 'Reach Event Horizon', k: 'zone', n: 5, r: 400, one: 1 }, { t: 'Score 200,000 in one run', k: 'score', n: 200000, r: 500, one: 1 },
-  { t: 'Reach the last stage', k: 'zone', n: 6, r: 600, one: 1 }, { t: 'Beat a Warden on Hard', k: 'hard', n: 1, r: 200 }, { t: 'Beat 5 Wardens on Hard', k: 'hard', n: 5, r: 700 }, // new missions go at the end: saves store their positions
+  { t: 'Reach the last stage', k: 'zone', n: 11, r: 600, one: 1 }, { t: 'Beat a Warden on Hard', k: 'hard', n: 1, r: 200 }, { t: 'Beat 5 Wardens on Hard', k: 'hard', n: 5, r: 700 },
+  { t: 'Drive through 15 holograms', k: 'holo', n: 15, r: 150 }, { t: 'Reach Laser Choir', k: 'zone', n: 8, r: 500, one: 1 }, { t: 'Reach Last Address', k: 'zone', n: 10, r: 800, one: 1 }, // new missions go at the end: saves store their positions
 ];
 
 // what ended the run, and what to do about it
@@ -55,6 +64,9 @@ export const WHY = {
   ham: ['A hammer crushed you', 'Its landing spot glows on the road before it drops. Leave that lane.', 'a hammer'],
   mv: ['A moving wall caught you', 'It swings side to side. Pass behind it, not in front.', 'a moving wall'],
   sl: ['The door slid away', 'Doors move one lane as you get close. Wait for the move, then commit.', 'a sliding door'],
+  jaw: ['The street bit you', 'Jaws shut around one lane. The lights lead to it, so follow them early.', 'a pair of jaws'],
+  las: ['A laser got you', 'A lane glows for two beats before it fires. Leave it while it glows.', 'a laser'],
+  dim: ['You hit a wall in the dark', 'Walls vanish up close. Pick your lane while you can still see them.', 'a wall you couldn’t see'],
   mine: ['You hit your own mine', 'Past laps drop mines on the line you rode. Take a different line each lap.', 'your own mine'],
   shot: ['The Warden shot you', 'It aims at where you are, so keep moving sideways.', 'a Warden shot'],
   ball: ['A boulder flattened you', 'Boulders roll toward you. Pick a side early.', 'a boulder'],

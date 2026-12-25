@@ -93,7 +93,7 @@ export function director(api) {
       for (const e of live.slice()) { if (e.beat) e.beat(b); if (b >= e.end) halt(e); }
       if (b >= next) { const depth = (b - t0) / 60; // deeper runs stack more events, closer together
         const n = 1 + (depth > .5 && rnd() < .15 + depth * .16) + (depth > 2 && rnd() < .35); for (let i = 0; i < n; i++) start(rnd() < .3 ? law() : pick(EV.filter(e => !last.includes(e.n))), i > 0); if (n > 1) toast('Plus: ' + live[live.length - 1].n); sfx(pick(['glitch', 'horn', 'laugh', 'ding', 'whisper', 'full']), .5); next = b + Math.max(4, 11 - depth * 1.4) + (rnd() * 6 | 0); }
-      if (b >= look) { look = b + 4 * (1 + (rnd() * 4 | 0)); if (rnd() < .75) G.look = rnd() * 6 | 0; if (rnd() < .55) G.trk = pick([1, 2, 3, 4, 5, 6, 7, 8]); }
+      if (b >= look) { look = b + 4 * (1 + (rnd() * 4 | 0)); if (rnd() < .75) G.look = rnd() * 11 | 0; if (rnd() < .55) G.trk = 1 + (rnd() * 13 | 0); }
       if (b >= pop) { pop = b + 7 + (rnd() * 9 | 0); popup(); } if (b >= note) { note = b + 8 + (rnd() * 10 | 0); toast(rnd() < .5 ? pick(NOTES) : pick(WHO) + ' ' + pick(DID)); }
       if (b >= scare) { scare = b + 18 + (rnd() * 24 | 0); const k = rnd(); if (k < .4 && save.scare) jump(); else if (k < .72 && speak()) sfx('whisper', .5); else sfx(pick(['roar', 'roar2', 'laugh', 'shriek']), .95); }
     },
