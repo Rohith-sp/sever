@@ -286,7 +286,21 @@ const TN = 44, ghosts = [0, 1, 2].map(() => { const m = add(new T.Mesh(cg, craft
   const t = add(new T.Mesh(g, mat(X.roadV, `varying vec3 vP;uniform float uKick,uF;void main(){float f=smoothstep(0.,.3,vP.y)*smoothstep(1.25,.5,vP.y)+smoothstep(.12,.0,abs(vP.y-1.15))*2.;gl_FragColor=vec4(vec3(.02,.55,1.5)*(.35+f*(.8+uKick*.8)),clamp(f*.75+.12,0.,1.)*uF);}`, { transparent: true, depthWrite: false, side: T.DoubleSide }, { uF: { value: 1 } })), 7); return { m, t }; });
 const FL = Array.from({ length: 150 }, () => { const a = rnd() * 6.283, r = 24 + rnd() * 22; return { x: Math.sin(a) * r, y: 58 - Math.cos(a) * r, z: rnd() * 420, v: (rnd() < .5 ? -1 : .4) * (.5 + rnd()), c: rnd() < .5 ? [2.6, .9, .25] : [.7, 1.5, 2.6], l: 2 + rnd() * 5 }; }).filter(f => f.y > 13 || Math.abs(f.x) > 15);
 
-const hulls = SHIPS.map(s => craftGeo(s.s)); function wear(i) { const s = SHIPS[i].s; craft.geo = craftR.geo = hulls[i]; craft.v = craftR.v = null; jets.forEach((j, k) => j.position.set((k ? .36 : -.36) * (s.w || 1), .32 * (s.h || 1), 2.05 * (s.l || 1))); }
+// the pizza: a cardboard box with its picture on the lid, riding on the ship's back
+const pizzaGeo = () => { const P = [], K = [], tri = (c, ...p) => { P.push(...p.flat()); for (let i = 0; i < 3; i++) K.push(...c, 0); };
+  const slab = (w, y0, y1, c) => { const q = (a, b, d, e) => { tri(c, a, b, d); tri(c, a, d, e); }; q([-w, y1, w], [w, y1, w], [w, y1, -w], [-w, y1, -w]); for (let i = 0; i < 4; i++) { const f = (x, y) => [[x, y, w], [w, y, -x], [-x, y, -w], [-w, y, x]][i]; q(f(-w, y0), f(w, y0), f(w, y1), f(-w, y1)); } };
+  const disc = (x, z, R, y, c, n = 16) => { for (let i = 0; i < n; i++) { const f = j => [x + Math.cos(j / n * 6.2832) * R, y, z - Math.sin(j / n * 6.2832) * R]; tri(c, [x, y, z], f(i), f(i + 1)); } };
+  slab(.66, 0, .17, [.34, .2, .09]); slab(.7, .17, .27, [.36, .23, .12]); disc(0, 0, .6, .285, [.2, .07, .015]); disc(0, 0, .5, .3, [.95, .52, .08]); for (let i = 0; i < 6; i++) disc(i ? Math.cos(i * 1.257) * .29 : 0, i ? Math.sin(i * 1.257) * .3 : 0, .11, .315, [.4, .015, .01], 8);
+  const g = new T.Geo(P).flat(); g.a.aC = new T.Attr(new Float32Array(K), 4); return g; };
+const pizza = add(new T.Mesh(pizzaGeo(), mine), 2), pizzaR = add(new T.Mesh(pizza.geo, mine), 0); pizzaR.auto = false; pizzaR.mirror = 1; craft.kids.push(pizza); let pzOn = true, pzX = 0, pzY = 1;
+function carry(g, seen) {
+  const t = Math.min(g.dead, .9), fly = !!g.dead; pzX += (clamp(-g.vx * .016, -.32, .32) - pzX) * sm(.13); pizza.visible = pizzaR.visible = (seen || fly) && !g.fin && (mode !== 'story' || pzOn);
+  // on the ship it moves with the ship. After a crash it is on its own: up, over once and flat on the road
+  if (fly) { pizza.parent = null; pizza.position.set(g.x + pzX + t * 1.6, Math.max(.05, 1.2 + 12 * t - 14.8 * t * t), .5 - t * 5); pizza.rotation.set(-6.2832 * t / .9, t * 1.4, 0); pizza.scale.setScalar(.8); pizza.update(); }
+  else { pizza.parent = craft; pizza.position.set(pzX, pzY + .1, .75); pizza.rotation.set(.34, pzX * .9, 0); pizza.scale.setScalar(1); pizza.update(craft); }
+  pizzaR.world.set(pizza.world); for (let i = 1; i < 16; i += 4) pizzaR.world[i] *= -1;
+}
+const hulls = SHIPS.map(s => craftGeo(s.s)); function wear(i) { const s = SHIPS[i].s; craft.geo = craftR.geo = hulls[i]; craft.v = craftR.v = null; pzY = .98 * (s.h || 1) - .02; jets.forEach((j, k) => j.position.set((k ? .36 : -.36) * (s.w || 1), .32 * (s.h || 1), 2.05 * (s.l || 1))); }
 list.sort((a, b) => a.mat.transparent - b.mat.transparent || a.order - b.order);
 
 const put = (m, x, y, z, rx, ry, rz, sx, sy, sz, c, k = 1) => { const i = m.count; if (i >= m.max) return; T.trs(m.im.array, i * 16, x, y, z, rx, ry, rz, sx, sy, sz); const a = m.ic.array; a[i * 3] = c[0] * k; a[i * 3 + 1] = c[1] * k; a[i * 3 + 2] = c[2] * k; m.count++; };
@@ -331,10 +345,11 @@ function draw() {
   const w = g.boss; if (w && w.r < 330 && !(w.dead > 1)) { // the Warden: a turning ring of slabs around a burning core
     const n = 5 * w.hp + 1, y = w.y || 14, j = (w.hurt || 0) * .7; for (let i = 0; i < n; i++) { const a = w.a + i / n * 6.283, R0 = 8.2 + kick * .5; put(blocks, Math.cos(a) * R0 + (rnd() - .5) * j, y + Math.sin(a) * R0, -w.r, 0, 0, a, 5, 1.5, 3.4, HOT, bossIn() ? 1.7 : .8); if (i % 2) put(blocks, Math.cos(-a * .7) * 5, y + Math.sin(-a * .7) * 5, -w.r - 1.5, 0, 0, -a * .7 + 1.57, .5, 3.4, .5, HOT, .7); }
     const p = 2.5 + kick * .8; put(spikes, 0, y, -w.r, t, t * 1.3, 0, p, p, p, w.hurt > 0 ? [4, 3.4, 2.6] : [3.4, .7, .25]); }
+  if (!g.dead && !g.fin && (mode !== 'story' || pzOn)) for (let i = 0; i < 6; i++) { const q = (t * .8 + i / 6) % 1, k = .11 * Math.sin(q * 3.14) * Math.max(.3, 1 - g.b / 400); put(chips, g.x + pzX * .8 + Math.sin(t * 2 + i * 2.1) * .16 + (i % 3 - 1) * .22, .42 + g.y + pzY * .8 + .3 + q * .9, .55 + q * 1.1, .3, 0, Math.sin(t * 3 + i * 2) * .5, k * .3, k * 4, k * .3, [.9, .82, .72], .8 - q * .6); } // steam, less of it as the pizza goes cold
   [blocks, spikes, coins, chips, flow, slabs].forEach(done);
   // riders
   const alive = !g.dead, blink = g.inv > 0 && !g.dead && !g.auto && (t * 14 | 0) % 2 === 0; craft.visible = craftR.visible = alive && !blink; mine.uniforms.uHit.value = g.hit;
-  const roll = clamp(-g.vx * .032, -.75, .75); craft.scale.setScalar(.8 * (sz += (g.size - sz) * sm(.12))); craft.position.set(g.x, .42 + g.y + Math.sin(t * 5) * .04 + kick * .05, 0); craft.rotation.set(-g.kickCam * .1, clamp(-g.vx * .012, -.3, .3), roll); craft.update(); craftR.world.set(craft.world); for (let i = 1; i < 16; i += 4) craftR.world[i] *= -1; jets.forEach(j => j.mat.uniforms.uL.value = 1.5 + kick * .9 + g.kickCam * 3.5);
+  const roll = clamp(-g.vx * .032, -.75, .75); craft.scale.setScalar(.8 * (sz += (g.size - sz) * sm(.12))); craft.position.set(g.x, .42 + g.y + Math.sin(t * 5) * .04 + kick * .05, 0); craft.rotation.set(-g.kickCam * .1, clamp(-g.vx * .012, -.3, .3), roll); craft.update(); craftR.world.set(craft.world); for (let i = 1; i < 16; i += 4) craftR.world[i] *= -1; carry(g, craft.visible); jets.forEach(j => j.mat.uniforms.uL.value = 1.5 + kick * .9 + g.kickCam * 3.5);
   ghosts.forEach((o, i) => { const e = g.ech[i], ok = e && !e.dead && g.b > e.born; o.m.visible = o.t.visible = !!ok; if (!ok) return; const L = lead(e), x = ex(e), x2 = ex(e, .12); o.m.position.set(x, .5, -L); o.m.rotation.z = clamp((x2 - x) * .5, -.7, .7); o.m.scale.setScalar(1.05); const a = o.t.geo.a.position; for (let k = 0; k < TN; k++) { const off = k * .055, z = -(L - 2.2 - off * U), q = ex(e, off); a.setXYZ(k * 2, q, .05, z); a.setXYZ(k * 2 + 1, q, 1.2, z); } a.dirty = true; o.t.mat.uniforms.uF.value = clamp((g.b - e.born) / 3, 0, 1); });
   seam.visible = !!cc && cc.p < 2 && g.wave > 0; if (cc) { seam.position.z = -(cc.a - g.D); seam.mat.uniforms.uA.value = g.wave; }
   // camera
@@ -506,10 +521,10 @@ $('score').addEventListener('pointerdown', e => { e.stopPropagation(); if (mode 
 
 // ---- the story: played by the game's own engine, so it costs no download ----
 function story(then) {
-  reset(false); G.menu = 1; G.cuts = 3; wear(0); mode = 'story'; paused = false; bits.length = 0; stepI = 0; M.sfx.reset(); show(''); $('hud').hidden = true; $('msg').className = ''; msgT = 0; document.activeElement?.blur(); save.story = 1; store();
+  reset(false); G.menu = 1; G.cuts = 3; wear(0); pzOn = false; mode = 'story'; paused = false; bits.length = 0; stepI = 0; M.sfx.reset(); show(''); $('hud').hidden = true; $('msg').className = ''; msgT = 0; document.activeElement?.blur(); save.story = 1; store();
   const el = $('film'), cap = $('fc'), logo = el.querySelector('h1'), set = (p, l, fov = 62, roll = 0) => { cam.fov = fov + (cam.aspect < .8 ? 10 : 0); cam.position.set(...p); cam.up.set(Math.sin(roll * CALM), Math.cos(roll * CALM), 0); cam.look(...l); };
   const every = (f, n) => { const k = Math.floor(f.s / n); if (k !== f.k) { f.k = k; return true; } };
-  const box = () => { put(blocks, G.x, 1.22, .55, 0, .2, 0, 1.1, .2, 1.1, [.5, .33, .16], .5); const e = $('fp'), [a, b] = cam.project(G.x, 1.5, .55); e.style.visibility = i === 8 || i === 9 ? 'visible' : 'hidden'; e.style.translate = `calc(${(a * .5 + .5) * W}px - 50%) calc(${(.5 - b * .5) * H}px - 100%)`; };   // the pizza
+  const box = () => { pzOn = true; const e = $('fp'), [a, b] = cam.project(G.x, 1.5, .55); e.style.visibility = i === 8 || i === 9 ? 'visible' : 'hidden'; e.style.translate = `calc(${(a * .5 + .5) * W}px - 50%) calc(${(.5 - b * .5) * H}px - 100%)`; };   // the pizza
   const slab = () => { G.cityCut = { a: G.D + U * (1.5 + rnd() * 2), p: 0 }; G.wave = 1; G.shake = 1; M.sfx.cut(); buzz(60); };
   // one entry per line of STORY: on = once, go = every frame, cam = where to look from (k runs 0 to 1, s in seconds)
   const T1 = (k, a, b) => ease(clamp((k - a) / (b - a), 0, 1)), jolt = (v = 1.4) => { G.shake = v; G.kickCam = .8; G.wave = 1; }, shakeAt = (f, n, v) => { if (every(f, n)) jolt(v); };
