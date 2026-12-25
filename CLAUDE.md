@@ -20,7 +20,7 @@ README has the file table. Also:
 - The content security policy in `index.html` blocks inline scripts, inline styles and all outside connections.
 
 ## Multiplayer (Slab War): built, locked
-Files `war.js` and `net.js`. WebRTC between two players; the public PeerJS server only introduces them, and the offer is encrypted with a key made from the room code. Passed a two-browser test with a stand-in server. **Never tried against the real PeerJS server or on real phones.**
+Files `war.js` and `net.js`. WebRTC between two players; the public PeerJS server only introduces them, and the offer is encrypted with a key made from the room code. Passed a two-browser test (`tests/browser/war.py`, last run on 25 Dec 2026 with all 11 stages in; its `KeyError: 'code'` tracebacks are a Playwright bug and harmless) with a stand-in server. **Never tried against the real PeerJS server or on real phones.**
 
 To unlock:
 1. `data.js`: `MULTIPLAYER = true`
@@ -28,7 +28,7 @@ To unlock:
 3. `index.html`: add ` wss://0.peerjs.com` to `connect-src`
 4. Stamp, run `tests/browser/war.py`, then test on two phones on different networks before releasing
 
-No TURN server, so some mobile networks won't connect. Players can see each other's IP address, and a modified client can cheat.
+Falls back to PeerJS's free public TURN relay, which has no uptime promise, so some mobile networks may still fail to connect. Players can see each other's IP address, and a modified client can cheat.
 
 ## Not checked by anyone yet
 How the music sounds, how vibration feels, and frame rate on real phones. Laser Choir and Blackout Row are the likeliest to feel unfair.

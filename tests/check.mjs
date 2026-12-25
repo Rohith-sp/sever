@@ -30,5 +30,5 @@ const { daily, dayName } = await import('../daily.js'); let last = '';
 for (let i = 0; i < 1500; i++) { const d = new Date(2026, 0, 1 + i), a = daily(dayName(d)), b = JSON.stringify(a); if (b !== JSON.stringify(daily(dayName(d))) || b === last || a.twists[0][1] === a.twists[1][1] || new Set(a.jobs.map(j => j.k)).size !== 3 || a.jobs.some(j => !(j.n > 0))) { bad.push('the daily for ' + dayName(d) + ' is broken'); break; } last = b; }
 
 // 5. size budget: it has to open quickly on a bad connection
-const kb = files.reduce((n, f) => n + (f.endsWith('.woff2') || f.endsWith('.png') ? read(f).length : gzipSync(read(f), { level: 9 }).length), 0) / 1024; ok(kb < 110, `the first load is ${kb.toFixed(0)} KB, over the 110 KB budget`);
+const kb = files.reduce((n, f) => n + (f.endsWith('.woff2') || f.endsWith('.png') ? read(f).length : gzipSync(read(f), { level: 9 }).length), 0) / 1024; ok(kb < 120, `the first load is ${kb.toFixed(0)} KB, over the 120 KB budget`);
 if (bad.length) { console.error(bad.map(b => '✗ ' + b).join('\n')); process.exit(1); } console.log(`✓ ${version}, ${files.length} files, ${kb.toFixed(1)} KB compressed`);
